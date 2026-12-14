@@ -390,7 +390,7 @@ export const CompanyWelcomeSequence: React.FC<CompanyWelcomeSequenceProps> = ({
                 }`}
               >
                 <img
-                  src="/assets/aistudio/IMG_0292_15488517.jpeg"
+                  src="/assets/brand-emblem.jpeg"
                   alt="ETS DJALOUDI FARES"
                   loading="eager"
                   decoding="sync"

@@ -1,9 +1,55 @@
+# Dependencies & Build Outputs
 node_modules/
 build/
 dist/
+dev-dist/
+dist.__staging/
+dist.__old/
 coverage/
+.vite/
+.cache/
+
+# OS & Temp Dev Files
 .DS_Store
+Thumbs.db
 *.log
+*.tmp
+*.swp
+*.swo
+*~
+
+# AI Studio & Persisted Company Stamp/Signature Assets
+.aistudio/
+server/persisted-assets/
+public/assets/aistudio/
+
+# Runtime Data, Databases & Backups
+/data/
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.bak
+*.backup
+
+# Environment Variables, Secrets & Encryption Keys
 .env*
 !.env.example
-/data/
+.vault.key
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.secret
+
+# Archives & Snapshot Exports
+*.zip
+*.tar
+*.tar.gz
+*.tgz

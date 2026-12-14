@@ -1,0 +1,76 @@
+# Version Control & AI Studio Metadata
+.git
+.git/
+.gitignore
+.aistudio
+.aistudio/
+
+# Dependencies & Local Build Outputs (rebuilt cleanly inside Docker)
+node_modules
+node_modules/
+dist
+dist/
+dev-dist
+dev-dist/
+dist.__staging
+dist.__staging/
+dist.__old
+dist.__old/
+build
+build/
+coverage
+coverage/
+.vite
+.cache
+
+# Runtime Data, SQLite Databases, Backups & Sensitive Company Assets
+data
+data/
+backups
+backups/
+docs
+docs/
+server/persisted-assets
+server/persisted-assets/
+public/assets/aistudio
+public/assets/aistudio/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.bak
+*.backup
+
+# Environment Files, Secrets & Encryption Keys
+.env
+.env.*
+.vault.key
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.secret
+
+# Archives & Exports
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Local Dev, OS & Editor Temp Files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+README.md
+scripts
+scripts/
+Dockerfile
+.dockerignore

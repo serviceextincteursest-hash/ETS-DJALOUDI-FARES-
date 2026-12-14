@@ -427,6 +427,16 @@ async function bootstrap() {
     messageFr: 'Trop de requêtes envoyées en peu de temps. Veuillez patienter un instant.',
   });
 
+  app.get('/healthz', (_req, res) => {
+    const dbOk = pingDatabase();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+    res.status(dbOk ? 200 : 503).json({
+      ok: dbOk,
+      status: dbOk ? 'ok' : 'unavailable',
+    });
+  });
+
   app.use('/api', globalApiRateLimiter);
 
   app.get('/api/health', (_req, res) => {
@@ -485,6 +495,23 @@ async function bootstrap() {
     offlineServer.listen(PORT, '0.0.0.0', () => {
       console.log(`Platform locked (OFFLINE 503 mode) on http://0.0.0.0:${PORT}`);
     });
+    let offlineShuttingDown = false;
+    const shutdownOffline = (signal: string) => {
+      if (offlineShuttingDown) return;
+      offlineShuttingDown = true;
+      console.log(`Received ${signal} in offline mode, flushing database and shutting down...`);
+      offlineServer.close(() => {
+        closeDatabase();
+        process.exit(0);
+      });
+      offlineServer.closeIdleConnections?.();
+      setTimeout(() => {
+        closeDatabase();
+        process.exit(0);
+      }, 5000).unref?.();
+    };
+    process.on('SIGTERM', () => shutdownOffline('SIGTERM'));
+    process.on('SIGINT', () => shutdownOffline('SIGINT'));
     return;
   }
 
@@ -512,7 +539,7 @@ async function bootstrap() {
   const server = http.createServer(app);
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
-  setupWebSocketServer(server);
+  const wss = setupWebSocketServer(server);
 
   const GUIDE_PDF_ALLOWLIST: Record<string, string> = {
     'service-extincteurs-est-guide-ar.pdf': 'SERVICE-EXTINCTEURS-EST-Guide-Utilisation-AR.pdf',
@@ -1294,7 +1321,7 @@ export class ErrorOverlay extends HTMLElement {}
   }
 
   // Periodic checks: 6-month maintenance & 3-day unpaid private company alerts every 60s, expired sessions cleanup every 30m, DB backup every 12h
-  setInterval(() => {
+  const periodicAlertsTimer = setInterval(() => {
     try {
       checkPeriodicMaintenanceDue();
     } catch (err) {
@@ -1305,40 +1332,59 @@ export class ErrorOverlay extends HTMLElement {}
     } catch (err) {
       recordBackgroundError('overdue_private_payments', err);
     }
-  }, 60 * 1000).unref?.();
+  }, 60 * 1000);
+  periodicAlertsTimer.unref?.();
 
-  setInterval(() => {
+  const sessionCleanupTimer = setInterval(() => {
     try {
       cleanupExpiredSessions();
     } catch (err) {
       recordBackgroundError('session_cleanup', err);
     }
-  }, 30 * 60 * 1000).unref?.();
+  }, 30 * 60 * 1000);
+  sessionCleanupTimer.unref?.();
 
-  setInterval(() => {
+  const dbBackupTimer = setInterval(() => {
     createDatabaseBackup().catch((err) => {
       recordBackgroundError('database_backup', err);
     });
-  }, 12 * 60 * 60 * 1000).unref?.();
+  }, 12 * 60 * 60 * 1000);
+  dbBackupTimer.unref?.();
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`SERVICE EXTINCTEURS EST server listening on http://0.0.0.0:${PORT}`);
   });
 
-  // Flush SQLite WAL cleanly on cloud container restarts / deployments so zero sessions or data are lost
+  // Flush SQLite WAL cleanly on cloud container restarts / Cloud Run SIGTERM so zero sessions or data are lost
   let shuttingDown = false;
   const gracefulShutdown = (signal: string) => {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`Received ${signal}, flushing database and shutting down cleanly...`);
+    clearInterval(periodicAlertsTimer);
+    clearInterval(sessionCleanupTimer);
+    clearInterval(dbBackupTimer);
+    for (const wsClient of wss.clients) {
+      try {
+        wsClient.close(1001, 'Server shutting down');
+      } catch {
+        // Ignore close error
+      }
+    }
+    try {
+      wss.close();
+    } catch {
+      // Ignore wss close error
+    }
     server.close(() => {
       closeDatabase();
       process.exit(0);
     });
+    server.closeIdleConnections?.();
     setTimeout(() => {
       closeDatabase();
       process.exit(0);
-    }, 5000).unref?.();
+    }, 8000).unref?.();
   };
 
   process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

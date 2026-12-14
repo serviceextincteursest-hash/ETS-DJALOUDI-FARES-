@@ -1,0 +1,8 @@
+{
+  "name": "SERVICE EXTINCTEURS EST",
+  "description": "Digital operations and fire extinguisher maintenance management platform for institutions, factories, and businesses in Eastern Algeria.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

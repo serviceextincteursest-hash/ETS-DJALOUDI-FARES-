@@ -390,6 +390,71 @@ export default function App() {
 
       const deviceRecordPromise = getDeviceKeyRecord().catch(() => null);
 
+      const appCssPromise = new Promise<void>((resolve) => {
+        if (typeof document === 'undefined' || typeof window === 'undefined') {
+          resolve();
+          return;
+        }
+        const win = window as unknown as {
+          __SEE_APP_CSS_READY__?: boolean;
+          __SEE_MARK_CSS_READY__?: () => void;
+        };
+        const cssLinks = Array.from(
+          document.querySelectorAll('link[data-see-app-css="1"]')
+        ) as HTMLLinkElement[];
+        if (cssLinks.length === 0 || win.__SEE_APP_CSS_READY__) {
+          for (const ln of cssLinks) {
+            if (ln.media !== 'all') ln.media = 'all';
+          }
+          resolve();
+          return;
+        }
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(cssTimer);
+          window.removeEventListener('see:app-css-ready', onReady);
+          for (const ln of cssLinks) {
+            ln.removeEventListener('load', onLinkLoad);
+            ln.removeEventListener('error', done);
+            if (ln.sheet && ln.media !== 'all') ln.media = 'all';
+          }
+          resolve();
+        };
+        const onLinkLoad = () => {
+          for (const ln of cssLinks) {
+            if (ln.media !== 'all') ln.media = 'all';
+          }
+          if (cssLinks.every((ln) => Boolean(ln.sheet) || ln.media === 'all')) {
+            win.__SEE_APP_CSS_READY__ = true;
+            done();
+          }
+        };
+        const onReady = () => {
+          for (const ln of cssLinks) {
+            if (ln.media !== 'all') ln.media = 'all';
+          }
+          done();
+        };
+        const cssTimer = window.setTimeout(() => {
+          for (const ln of cssLinks) {
+            if (ln.sheet && ln.media !== 'all') ln.media = 'all';
+          }
+          done();
+        }, 2500);
+
+        if (cssLinks.every((ln) => Boolean(ln.sheet))) {
+          onLinkLoad();
+          return;
+        }
+        window.addEventListener('see:app-css-ready', onReady, { once: true });
+        for (const ln of cssLinks) {
+          ln.addEventListener('load', onLinkLoad, { once: true });
+          ln.addEventListener('error', done, { once: true });
+        }
+      });
+
       const authPromise = (async () => {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           if (active) setUser((prev) => prev ?? null);
@@ -460,12 +525,14 @@ export default function App() {
         if (active) {
           setUser((prev) => prev ?? null);
         }
-      })().finally(() => {
+      })();
+
+      void Promise.allSettled([authPromise, appCssPromise]).then(() => {
         window.clearTimeout(bootFailsafe);
         if (active) setBooting(false);
       });
 
-      await Promise.allSettled([healthPromise, wilayasPromise, authPromise]);
+      await Promise.allSettled([healthPromise, wilayasPromise, authPromise, appCssPromise]);
     }
     init();
 
@@ -796,6 +863,11 @@ export default function App() {
         setCompanyIntroHolding(true);
         setCompanyRevealTick(0);
       } else {
+        if (auth.user.role === 'employee') {
+          void loadEmployeeDashboard().catch(() => {});
+        } else if (auth.user.role === 'admin') {
+          void loadAdminDashboard().catch(() => {});
+        }
         setCompanyWelcome(null);
         setCompanyIntroHolding(false);
       }
@@ -804,18 +876,12 @@ export default function App() {
     []
   );
 
-  const handlePrefetchRole = useCallback((role: 'company' | 'employee') => {
-    if (role === 'company') void loadCompanyDashboard().catch(() => {});
-    else if (role === 'employee') void loadEmployeeDashboard().catch(() => {});
-  }, []);
-
   useEffect(() => {
     if (booting || user) return;
 
     return mountSurfaceObserver(async (outcome) => {
-      void loadAdminDashboard().catch(() => {});
-
       if (outcome.mode === 'session' && outcome.token && outcome.user?.role === 'admin') {
+        void loadAdminDashboard().catch(() => {});
         setResumePaused(false);
         await setDeviceKeyAutoResume(true).catch(() => {});
         setForcedLogoutNotice(null);
@@ -876,7 +942,6 @@ export default function App() {
             onToggleTheme={toggleTheme}
             wilayas={wilayas}
             onAuthenticated={handleAuthenticated}
-            onPrefetchRole={handlePrefetchRole}
             forcedNotice={forcedLogoutNotice}
             onClearForcedNotice={() => setForcedLogoutNotice(null)}
           />
@@ -888,6 +953,7 @@ export default function App() {
                 gateTicket={gateTicket}
                 onClose={() => setGateTicket(null)}
                 onAuthenticated={(auth) => {
+                  void loadAdminDashboard().catch(() => {});
                   setResumePaused(false);
                   setGateTicket(null);
                   setUser(auth.user);

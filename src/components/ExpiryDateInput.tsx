@@ -19,7 +19,8 @@ export interface ExpiryDateInputProps {
   id?: string;
   ariaLabel?: string;
   surfaceClassName?: string;
-  dateKind?: 'expiry' | 'invoice';
+  dateKind?: 'expiry' | 'invoice' | 'operation';
+  hidePlaceholder?: boolean;
 }
 
 export function normalizeAsciiDigits(raw: string): string {
@@ -408,7 +409,7 @@ export function getExpiryValidationError(
   lang: Lang,
   parsed: { isEmpty: boolean; isComplete: boolean; isValid: boolean },
   required: boolean,
-  dateKind: 'expiry' | 'invoice' = 'expiry'
+  dateKind: 'expiry' | 'invoice' | 'operation' = 'expiry'
 ): string | null {
   if (parsed.isEmpty) {
     if (!required) return null;
@@ -416,6 +417,11 @@ export function getExpiryValidationError(
       return lang === 'ar'
         ? 'يرجى كتابة تاريخ الفاتورة بصيغة يوم / شهر / سنة.'
         : 'Veuillez saisir la date de facture au format Jour / Mois / Année.';
+    }
+    if (dateKind === 'operation') {
+      return lang === 'ar'
+        ? 'يرجى كتابة تاريخ العملية بصيغة يوم / شهر / سنة.'
+        : 'Veuillez saisir la date de l’opération au format Jour / Mois / Année.';
     }
     return lang === 'ar'
       ? 'يرجى كتابة يوم انتهاء الصلاحية بصيغة يوم / شهر / سنة.'
@@ -431,6 +437,11 @@ export function getExpiryValidationError(
       return lang === 'ar'
         ? 'تاريخ الفاتورة غير صحيح. تأكد من اليوم والشهر والسنة.'
         : 'Date de facture invalide. Vérifiez le jour, le mois et l’année.';
+    }
+    if (dateKind === 'operation') {
+      return lang === 'ar'
+        ? 'تاريخ العملية غير صحيح. تأكد من اليوم والشهر والسنة.'
+        : 'Date d’opération invalide. Vérifiez le jour, le mois et l’année.';
     }
     return lang === 'ar'
       ? 'تاريخ انتهاء الصلاحية غير صحيح. تأكد من اليوم والشهر والسنة.'
@@ -450,6 +461,7 @@ export const ExpiryDateInput: React.FC<ExpiryDateInputProps> = ({
   ariaLabel,
   surfaceClassName = 'bg-zinc-950',
   dateKind = 'expiry',
+  hidePlaceholder = false,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const lastEmittedIsoRef = useRef<string>(value || '');
@@ -586,7 +598,7 @@ export const ExpiryDateInput: React.FC<ExpiryDateInputProps> = ({
               compact ? 'py-2 text-xs' : 'py-2.5 text-sm min-h-[42px]'
             }`}
           />
-          {!draft && (
+          {!draft && !hidePlaceholder && (
             <div
               aria-hidden="true"
               dir="ltr"

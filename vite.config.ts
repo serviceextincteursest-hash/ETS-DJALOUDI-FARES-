@@ -159,7 +159,7 @@ export default defineConfig(({command}) => {
           skipWaiting: true,
           clientsClaim: true,
           globPatterns: ['**/*.{ico,png,svg,woff,woff2,mp3}'],
-          globIgnores: ['assets/aistudio/**'],
+          globIgnores: ['assets/aistudio/**', '.portal-acl.json'],
           navigateFallback: null,
           runtimeCaching: [
             {
@@ -227,26 +227,20 @@ export default defineConfig(({command}) => {
             const bundle = ctx?.bundle;
             if (!bundle) return nextHtml;
 
-            for (const [key, item] of Object.entries(bundle)) {
+            for (const key of Object.keys(bundle)) {
+              const item = bundle[key];
               if (item.type !== 'asset' || !key.endsWith('.css')) continue;
-              const cssText =
-                typeof item.source === 'string'
-                  ? item.source
-                  : item.source
-                  ? Buffer.from(item.source).toString('utf8')
-                  : '';
-              if (!cssText || /<\/style/i.test(cssText)) continue;
               const hrefPath = '/' + key.replace(/^\/+/, '');
               const escapedHref = hrefPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
               const linkRe = new RegExp(
                 `<link\\b[^>]*rel=["']stylesheet["'][^>]*href=["']${escapedHref}["'][^>]*>`,
                 'gi'
               );
-              const replaced = nextHtml.replace(linkRe, () => `<style>${cssText}</style>`);
-              if (replaced !== nextHtml) {
-                nextHtml = replaced;
-                delete bundle[key];
-              }
+              const asyncLinkTag =
+                `<link rel="preload" as="style" href="${hrefPath}" />` +
+                `<link rel="stylesheet" href="${hrefPath}" media="print" data-see-app-css="1" onload="this.media='all';this.onload=null;window.__SEE_MARK_CSS_READY__&&window.__SEE_MARK_CSS_READY__()" />` +
+                `<noscript><link rel="stylesheet" href="${hrefPath}" /></noscript>`;
+              nextHtml = nextHtml.replace(linkRe, () => asyncLinkTag);
             }
             return nextHtml;
           },
@@ -265,12 +259,155 @@ export default defineConfig(({command}) => {
           }
         },
       },
+      (() => {
+        let resolvedOutDir = path.resolve(import.meta.dirname, 'dist');
+        let computedAcl: Record<string, Array<'admin' | 'company' | 'employee'>> = {};
+        return {
+          name: 'portal-chunk-acl',
+          apply: 'build' as const,
+          configResolved(config: {build: {outDir: string}}) {
+            resolvedOutDir = path.resolve(import.meta.dirname, config.build.outDir || 'dist');
+          },
+          generateBundle(
+            _options: unknown,
+            bundle: Record<
+              string,
+              {
+                type: string;
+                fileName?: string;
+                isEntry?: boolean;
+                facadeModuleId?: string | null;
+                moduleIds?: string[];
+                imports?: string[];
+                dynamicImports?: string[];
+              }
+            >
+          ) {
+            const chunks = new Map<string, {
+              isEntry: boolean;
+              mods: string[];
+              imports: string[];
+              dynamicImports: string[];
+            }>();
+            for (const [key, item] of Object.entries(bundle)) {
+              if (item.type !== 'chunk') continue;
+              const mods = [item.facadeModuleId, ...(item.moduleIds || [])]
+                .filter((m): m is string => Boolean(m))
+                .map((m) => m.replace(/\\/g, '/'));
+              chunks.set(key, {
+                isEntry: Boolean(item.isEntry),
+                mods,
+                imports: Array.isArray(item.imports) ? item.imports : [],
+                dynamicImports: Array.isArray(item.dynamicImports) ? item.dynamicImports : [],
+              });
+            }
+
+            const hasMod = (fileName: string, suffix: string): boolean => {
+              const info = chunks.get(fileName);
+              return info ? info.mods.some((m) => m.endsWith(suffix)) : false;
+            };
+
+            const isProtectedRoot = (fileName: string): boolean =>
+              hasMod(fileName, '/src/components/AdminDashboard.tsx') ||
+              hasMod(fileName, '/src/components/AdminTestWizardModal.tsx') ||
+              hasMod(fileName, '/src/components/CompanyDashboard.tsx') ||
+              hasMod(fileName, '/src/components/EmployeeDashboard.tsx');
+
+            const publicSet = new Set<string>();
+            const publicQueue: string[] = [];
+            for (const [fileName, info] of chunks.entries()) {
+              if (
+                info.isEntry ||
+                hasMod(fileName, '/src/components/LandingPortal.tsx') ||
+                hasMod(fileName, '/src/components/TermsModal.tsx') ||
+                hasMod(fileName, '/src/components/AdminLoginGate.tsx')
+              ) {
+                if (!isProtectedRoot(fileName)) {
+                  publicSet.add(fileName);
+                  publicQueue.push(fileName);
+                }
+              }
+            }
+            while (publicQueue.length > 0) {
+              const cur = publicQueue.shift()!;
+              const info = chunks.get(cur);
+              if (!info) continue;
+              for (const dep of [...info.imports, ...info.dynamicImports]) {
+                if (!chunks.has(dep) || publicSet.has(dep) || isProtectedRoot(dep)) continue;
+                publicSet.add(dep);
+                publicQueue.push(dep);
+              }
+            }
+
+            const collectReachable = (rootSuffix: string): Set<string> => {
+              const visited = new Set<string>();
+              const q: string[] = [];
+              for (const [fileName] of chunks.entries()) {
+                if (!publicSet.has(fileName) && hasMod(fileName, rootSuffix)) {
+                  visited.add(fileName);
+                  q.push(fileName);
+                }
+              }
+              while (q.length > 0) {
+                const cur = q.shift()!;
+                const info = chunks.get(cur);
+                if (!info) continue;
+                for (const dep of [...info.imports, ...info.dynamicImports]) {
+                  if (!chunks.has(dep) || publicSet.has(dep) || visited.has(dep)) continue;
+                  visited.add(dep);
+                  q.push(dep);
+                }
+              }
+              return visited;
+            };
+
+            const adminChunks = collectReachable('/src/components/AdminDashboard.tsx');
+            const companyChunks = collectReachable('/src/components/CompanyDashboard.tsx');
+            const employeeChunks = collectReachable('/src/components/EmployeeDashboard.tsx');
+
+            const nextAcl: Record<string, Array<'admin' | 'company' | 'employee'>> = {};
+            for (const fileName of chunks.keys()) {
+              if (publicSet.has(fileName)) continue;
+              if (!fileName.startsWith('assets/') || !fileName.endsWith('.js')) continue;
+              const roles: Array<'admin' | 'company' | 'employee'> = [];
+              if (adminChunks.has(fileName)) roles.push('admin');
+              if (companyChunks.has(fileName)) roles.push('company');
+              if (employeeChunks.has(fileName)) roles.push('employee');
+              if (roles.length > 0) {
+                nextAcl[path.basename(fileName)] = roles;
+              }
+            }
+            computedAcl = nextAcl;
+          },
+          closeBundle(error?: Error): void {
+            if (error || !fs.existsSync(resolvedOutDir)) return;
+            fs.writeFileSync(
+              path.join(resolvedOutDir, '.portal-acl.json'),
+              JSON.stringify(computedAcl),
+              'utf8'
+            );
+          },
+        };
+      })(),
     ],
+    esbuild: {
+      legalComments: 'none' as const,
+    },
     build: {
       target: ['es2020', 'chrome87', 'safari14', 'firefox88'],
       cssTarget: ['chrome87', 'safari14'],
+      sourcemap: false,
+      minify: 'esbuild' as const,
+      cssMinify: true,
       modulePreload: {
         polyfill: false,
+      },
+      rollupOptions: {
+        output: {
+          entryFileNames: 'assets/app-[hash].js',
+          chunkFileNames: 'assets/c-[hash].js',
+          assetFileNames: 'assets/s-[hash][extname]',
+        },
       },
     },
     resolve: {

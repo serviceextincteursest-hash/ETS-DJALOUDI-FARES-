@@ -33,6 +33,7 @@ import {
   Receipt,
   RefreshCw,
   RotateCcw,
+  Scale,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -83,6 +84,7 @@ import {
 } from '../lib/pdfDownload';
 import { AdminComplaintsTab } from './AdminComplaintsTab';
 import { AdminCylinderOrdersTab } from './AdminCylinderOrdersTab';
+import { AdminDebtsReceivablesTab } from './AdminDebtsReceivablesTab';
 import { AdminFinancialPapersTab } from './AdminFinancialPapersTab';
 import { AdminInvoicesTab } from './AdminInvoicesTab';
 import { AdminMaintenanceReportsTab } from './AdminMaintenanceReportsTab';
@@ -116,6 +118,7 @@ type AdminTab =
   | 'trucks'
   | 'invoices'
   | 'financial_papers'
+  | 'debts_receivables'
   | 'trash'
   | 'system';
 
@@ -129,6 +132,7 @@ const ADMIN_TAB_STAGE_ORDER: readonly AdminTab[] = [
   'trucks',
   'invoices',
   'financial_papers',
+  'debts_receivables',
   'trash',
   'complaints',
   'maintenance_reports',
@@ -2618,6 +2622,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           labelFr: 'Papiers financiers',
           shortFr: 'Financiers',
           icon: <Files className="h-4 w-4 shrink-0" />,
+        },
+        {
+          id: 'debts_receivables',
+          labelAr: 'الديون و المستحقات',
+          shortAr: 'الديون والمستحقات',
+          labelFr: 'Dettes & Créances',
+          shortFr: 'Dettes',
+          icon: <Scale className="h-4 w-4 shrink-0" />,
         },
       ],
     },
@@ -6528,6 +6540,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* TAB: FINANCIAL PAPERS (STANDALONE INVOICES & PROFORMA) */}
           {tab === 'financial_papers' && (
             <AdminFinancialPapersTab
+              lang={lang}
+              lastSocketTick={lastSocketTick}
+              onNotifyOk={notifyOk}
+              onNotifyErr={notifyErr}
+            />
+          )}
+
+          {/* TAB: DEBTS & RECEIVABLES */}
+          {tab === 'debts_receivables' && (
+            <AdminDebtsReceivablesTab
               lang={lang}
               lastSocketTick={lastSocketTick}
               onNotifyOk={notifyOk}

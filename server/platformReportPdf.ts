@@ -111,9 +111,9 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       margin: 0,
       bufferPages: true,
       info: {
-        Title: 'SERVICE EXTINCTEURS EST — المرجع الهندسي والتشغيلي الشامل للمنصة',
-        Author: 'SERVICE EXTINCTEURS EST',
-        Subject: 'الدليل التفصيلي الشامل لكافة مكونات وخصائص المنصة — قسنطينة، الجزائر',
+        Title: 'ETS DJALOUDI FARES — SERVICE EXTINCTEURS EST — المرجع الهندسي والتشغيلي الشامل للمنصة',
+        Author: 'ETS DJALOUDI FARES — SERVICE EXTINCTEURS EST',
+        Subject: 'الدليل الشامل والتفصيلي لكافة مكونات وخصائص المنصة (آخر إصدار) — قسنطينة، الجزائر',
         Creator: 'SERVICE EXTINCTEURS EST Platform Generator',
       },
     });
@@ -178,9 +178,10 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       curY: number,
       num: string,
       title: string,
-      subtitle?: string
+      subtitle?: string,
+      minFollowingHeight = 85
     ): number => {
-      const needed = subtitle ? 70 : 48;
+      const needed = (subtitle ? 70 : 48) + minFollowingHeight;
       let y = ensureSpace(curY, needed);
       if (y > M + 6) y += 6;
 
@@ -189,7 +190,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       doc.roundedRect(RIGHT_X - 5, y + 4, 5, 22, 2.5).fill(C.red);
       doc.restore();
 
-      doc.font(FONTS.arBold).fontSize(12).fillColor(C.redDark);
+      doc.font(FONTS.arBold).fontSize(11.6).fillColor(C.redDark);
       drawRtlSingleLine(doc, `الفصل ${num}: ${title}`, RIGHT_X - 15, y + 6.5);
       y += 38;
 
@@ -205,7 +206,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       doc.save();
       doc.circle(RIGHT_X - 4, y + 7, 3).fill(accent);
       doc.restore();
-      doc.font(FONTS.arBold).fontSize(10.2).fillColor(accent);
+      doc.font(FONTS.arBold).fontSize(10.1).fillColor(accent);
       drawRtlSingleLine(doc, title, RIGHT_X - 13, y + 1);
       return y + 19;
     };
@@ -213,14 +214,16 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
     const drawBulletList = (
       startY: number,
       items: Array<{ lead: string; body: string }>,
-      fontSize = 8.9,
-      dotColor = C.red
+      fontSize = 8.8,
+      dotColor = C.red,
+      itemGap = 3.5,
+      lineGap = 2.3
     ): number => {
       let y = startY;
       for (const item of items) {
         const text = `${item.lead}: ${item.body}`;
         doc.font(FONTS.arRegular).fontSize(fontSize);
-        const h = measureWrappedHeight(doc, text, CW - 18, 2.3);
+        const h = measureWrappedHeight(doc, text, CW - 18, lineGap);
         y = ensureSpace(y, h + 6);
 
         doc.save();
@@ -228,8 +231,8 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
         doc.restore();
 
         doc.font(FONTS.arRegular).fontSize(fontSize).fillColor(C.ink);
-        y = drawRtlParagraph(doc, text, RIGHT_X - 14, y, CW - 18, 2.3);
-        y += 3.5;
+        y = drawRtlParagraph(doc, text, RIGHT_X - 14, y, CW - 18, lineGap);
+        y += itemGap;
       }
       return y;
     };
@@ -240,19 +243,19 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       items: Array<{ lead: string; body: string }>,
       colors: { bg: string; border: string; titleColor: string; dotColor: string }
     ): number => {
-      doc.font(FONTS.arRegular).fontSize(8.6);
+      doc.font(FONTS.arRegular).fontSize(8.5);
       let contentH = 30;
       for (const item of items) {
         contentH += measureWrappedHeight(doc, `${item.lead}: ${item.body}`, CW - 34, 2.2) + 4;
       }
       const totalH = contentH + 8;
-      let y = ensureSpace(startY, totalH + 6);
+      const y = ensureSpace(startY, totalH + 6);
 
       doc.save();
       doc.roundedRect(M, y, CW, totalH, 8).fillAndStroke(colors.bg, colors.border);
       doc.restore();
 
-      doc.font(FONTS.arBold).fontSize(10).fillColor(colors.titleColor);
+      doc.font(FONTS.arBold).fontSize(9.8).fillColor(colors.titleColor);
       drawRtlSingleLine(doc, title, RIGHT_X - 12, y + 9);
 
       let cy = y + 27;
@@ -261,7 +264,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
         doc.save();
         doc.circle(RIGHT_X - 14, cy + 5.5, 1.8).fill(colors.dotColor);
         doc.restore();
-        doc.font(FONTS.arRegular).fontSize(8.6).fillColor(C.ink);
+        doc.font(FONTS.arRegular).fontSize(8.5).fillColor(C.ink);
         cy = drawRtlParagraph(doc, line, RIGHT_X - 22, cy, CW - 34, 2.2) + 3.5;
       }
       return y + totalH + 10;
@@ -279,7 +282,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
         const rightCard = cards[i];
         const leftCard = cards[i + 1];
 
-        doc.font(FONTS.arRegular).fontSize(8.4);
+        doc.font(FONTS.arRegular).fontSize(8.3);
         const hRight = 27 + measureWrappedHeight(doc, rightCard.body, colW - 20, 2.2);
         const hLeft = leftCard
           ? 27 + measureWrappedHeight(doc, leftCard.body, colW - 20, 2.2)
@@ -294,10 +297,10 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
           doc.roundedRect(x + colW - 3.5, y + 8, 3.5, rowH - 16, 2).fill(card.accent || C.red);
           doc.restore();
 
-          doc.font(FONTS.arBold).fontSize(9.5).fillColor(card.accent || C.redDark);
+          doc.font(FONTS.arBold).fontSize(9.2).fillColor(card.accent || C.redDark);
           drawRtlSingleLine(doc, card.title, x + colW - 11, y + 8);
 
-          doc.font(FONTS.arRegular).fontSize(8.4).fillColor(C.ink2);
+          doc.font(FONTS.arRegular).fontSize(8.3).fillColor(C.ink2);
           drawRtlParagraph(doc, card.body, x + colW - 11, y + 25, colW - 20, 2.2);
         };
 
@@ -314,12 +317,11 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       columns: TableColumnSpec[],
       rows: string[][],
       headerColor = C.redDark,
-      fontSize = 7.9
+      fontSize = 7.8
     ): number => {
       const padX = 7;
       const headerH = 22;
 
-      // Normalize column widths to exact CW
       const sumW = columns.reduce((acc, c) => acc + c.width, 0);
       const scale = CW / sumW;
       const cols = columns.map((c) => ({ ...c, width: c.width * scale }));
@@ -330,7 +332,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
         doc.restore();
 
         let curRight = RIGHT_X;
-        doc.font(FONTS.arBold).fontSize(8.3).fillColor('#FFFFFF');
+        doc.font(FONTS.arBold).fontSize(8.2).fillColor('#FFFFFF');
         for (const col of cols) {
           drawRtlSingleLine(doc, col.header, curRight - padX, hy + 5.5);
           curRight -= col.width;
@@ -353,7 +355,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
             maxH = Math.max(maxH, measureWrappedHeight(doc, val, avail, 1.8));
           }
         }
-        return Math.max(maxH + 9, 21);
+        return Math.max(maxH + 9, 20.5);
       };
 
       const firstRowH = rows.length > 0 ? computeRowHeight(rows[0]) : 24;
@@ -406,177 +408,178 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
     };
 
     // =========================================================================
-    // PAGE 1: COVER, EXECUTIVE KPIS & MASTER INDEX
+    // PAGE 1: COVER, EXECUTIVE KPIS & MASTER INDEX (LATEST PLATFORM EDITION)
     // =========================================================================
     drawPageFrame();
 
-    let y = 34;
+    let y = 32;
     if (assets.logoMark) {
       doc.image(assets.logoMark, RIGHT_X - 48, y, { fit: [48, 48] });
     }
 
     doc.save();
-    doc.roundedRect(M, y + 4, 134, 28, 7).fill(C.red);
+    doc.roundedRect(M, y + 4, 140, 28, 7).fill(C.red);
     doc.restore();
-    doc.font(FONTS.arBold).fontSize(9.2).fillColor('#FFFFFF');
-    drawRtlCenteredLine(doc, 'المرجع الهندسي الشامل', M + 67, y + 11);
+    doc.font(FONTS.arBold).fontSize(8.9).fillColor('#FFFFFF');
+    drawRtlCenteredLine(doc, 'الإصدار المحدّث الشامل', M + 70, y + 11);
 
-    doc.font(FONTS.monoBold).fontSize(14.5).fillColor(C.red);
-    doc.text('SERVICE EXTINCTEURS EST', M + 144, y + 3, {
-      width: CW - 202,
+    doc.font(FONTS.monoBold).fontSize(14).fillColor(C.red);
+    doc.text('ETS DJALOUDI FARES', M + 148, y + 2, {
+      width: CW - 204,
       align: 'right',
       lineBreak: false,
     });
-    doc.font(FONTS.arRegular).fontSize(8.6).fillColor(C.muted);
+    doc.font(FONTS.arRegular).fontSize(8.4).fillColor(C.muted);
     drawRtlSingleLine(
       doc,
-      'المنصة الرقمية المتكاملة لصيانة مطفآت الحريق وبيع القارورات الجديدة — قسنطينة، الجزائر',
-      RIGHT_X - 58,
-      y + 24
+      'SERVICE EXTINCTEURS EST — منصة صيانة المطفآت وبيع القارورات والفوترة',
+      RIGHT_X - 56,
+      y + 23
     );
 
-    y += 58;
+    y += 56;
     doc.save();
     doc.moveTo(M, y).lineTo(RIGHT_X, y).lineWidth(1.5).strokeColor(C.red).stroke();
     doc.restore();
 
-    y += 14;
-    doc.font(FONTS.arBold).fontSize(18).fillColor(C.ink);
-    drawRtlCenteredLine(doc, 'الدليل الشامل والتفصيلي الكامل لمنصة', W / 2, y);
-    y += 24;
-    doc.font(FONTS.monoBold).fontSize(17.5).fillColor(C.red);
-    doc.text('SERVICE EXTINCTEURS EST', M, y, { width: CW, align: 'center' });
-    y += 26;
+    y += 12;
+    doc.font(FONTS.arBold).fontSize(17.2).fillColor(C.ink);
+    drawRtlCenteredLine(doc, 'الخطة الكاملة والمرجع الهندسي والتشغيلي الشامل لمنصة', W / 2, y);
+    y += 22;
+    doc.font(FONTS.monoBold).fontSize(16.2).fillColor(C.red);
+    doc.text('ETS DJALOUDI FARES · SERVICE EXTINCTEURS EST', M, y, { width: CW, align: 'center' });
+    y += 23;
 
-    doc.font(FONTS.arRegular).fontSize(9.1).fillColor(C.ink2);
+    doc.font(FONTS.arRegular).fontSize(8.8).fillColor(C.ink2);
     y = drawRtlParagraph(
       doc,
-      'يمثّل هذا المستند المرجع الكامل والشامل لكل ما تتضمّنه منصة SERVICE EXTINCTEURS EST من بنية برمجية، واجهات وبوابات تشغيلية، مسارات عمل، قواعد تجارية ومحاسبية، كتالوجات أسعار، تقارير رسمية، مراسلات بريدية، تنبيهات صوتية، أمان سيبراني، قاعدة بيانات، ونسخ احتياطي.',
+      'يمثّل هذا المستند أحدث نسخة تفصيلية شاملة لكل مكونات منصة ETS DJALOUDI FARES من الأول إلى الآخر: البنية التقنية، الواجهات والبوابات الثلاث، التغطية الجغرافية للولايات الـ 7، مسارات الصيانة الـ 6 وبيع القارورات الـ 4، منظومة الفواتير الرسمية والأوراق المالية المستقلة (Facture & Proforma) والختم والإمضاء الثلاثي الثبات، تقارير الصيانة، الشكاوى، Gmail، الأصوات، قاعدة البيانات الكاملة (26 جدولاً و 62 فهرساً)، الأمن والمصادقة الثنائية 2FA، وجاهزية Docker و Cloud Run.',
       RIGHT_X - 6,
       y,
       CW - 12,
-      3
+      2.6
     );
 
     // Contact bar
-    y += 6;
+    y += 5;
     doc.save();
-    doc.roundedRect(M, y, CW, 30, 7).fillAndStroke('#F8FAFC', '#CBD5E1');
+    doc.roundedRect(M, y, CW, 28, 7).fillAndStroke('#F8FAFC', '#CBD5E1');
     doc.restore();
-    doc.font(FONTS.arBold).fontSize(8.4).fillColor(C.ink);
+    doc.font(FONTS.arBold).fontSize(8.1).fillColor(C.ink);
     drawRtlCenteredLine(
       doc,
-      'بيانات الاتصال الرسمية: service.extincteurs.est@gmail.com  ·  +213 781 26 79 69  ·  +213 774 10 97 94  ·  قسنطينة، الجزائر',
+      'التواصل والمقر: service.extincteurs.est@gmail.com  ·  +213 781 26 79 69  ·  +213 774 10 97 94  ·  07 71 63 39 02  ·  الخروب، قسنطينة',
       W / 2,
-      y + 9
+      y + 8.5
     );
 
     // 4 KPI Cards
-    y += 40;
+    y += 36;
     const kpiGap = 10;
     const kpiW = (CW - kpiGap * 3) / 4;
     const kpis = [
-      { value: '11', label: 'أقسام لوحة الإدارة' },
+      { value: '13', label: 'أقسام لوحة الإدارة' },
       { value: '6 + 4', label: 'مراحل الصيانة والتوصيل' },
-      { value: '20 / 46', label: 'جدولاً وفهرساً SQLite' },
+      { value: '26 / 62', label: 'جدولاً وفهرساً SQLite' },
       { value: '3 / 7', label: 'بوابات و7 ولايات' },
     ];
     for (let i = 0; i < kpis.length; i += 1) {
       const kpi = kpis[i];
       const x = RIGHT_X - (i + 1) * kpiW - i * kpiGap;
       doc.save();
-      doc.roundedRect(x, y, kpiW, 56, 8).fillAndStroke('#FFFFFF', C.redBorder);
+      doc.roundedRect(x, y, kpiW, 52, 8).fillAndStroke('#FFFFFF', C.redBorder);
       doc.restore();
 
-      doc.font(FONTS.monoBold).fontSize(14.5).fillColor(C.red);
-      doc.text(kpi.value, x, y + 10, { width: kpiW, align: 'center' });
+      doc.font(FONTS.monoBold).fontSize(14).fillColor(C.red);
+      doc.text(kpi.value, x, y + 9, { width: kpiW, align: 'center' });
 
-      doc.font(FONTS.arBold).fontSize(8.1).fillColor(C.ink2);
-      drawRtlCenteredLine(doc, kpi.label, x + kpiW / 2, y + 34);
+      doc.font(FONTS.arBold).fontSize(7.9).fillColor(C.ink2);
+      drawRtlCenteredLine(doc, kpi.label, x + kpiW / 2, y + 32);
     }
 
     // Master Table of Contents on Cover Page
-    y += 68;
-    doc.font(FONTS.arBold).fontSize(10.5).fillColor(C.redDark);
-    drawRtlSingleLine(doc, 'فهرس فصول المرجع الشامل (12 فصلاً تفصيلياً)', RIGHT_X, y);
-    y += 18;
+    y += 62;
+    doc.font(FONTS.arBold).fontSize(10).fillColor(C.redDark);
+    drawRtlSingleLine(doc, 'فهرس فصول المرجع الشامل — الإصدار الكامل (13 فصلاً تفصيلياً)', RIGHT_X, y);
+    y += 16;
 
     y = drawRtlTable(
       y,
       [
-        { header: 'الفصل', width: 58, isBold: true },
-        { header: 'عنوان الفصل ونطاق التغطية التفصيلي', width: 457 },
+        { header: 'الفصل', width: 56, isBold: true },
+        { header: 'عنوان الفصل ونطاق التغطية التفصيلي من الأول إلى الآخر', width: 459 },
       ],
       [
-        ['الفصل 1', 'البنية الهندسية، اللغات (AR/FR)، الوضع الصباحي والداكن، وتطبيق الويب التقدمي (PWA) وبوابة LandingPortal.'],
-        ['الفصل 2', 'التغطية الجغرافية الكاملة للولايات الـ 7، قواعد التحقق من الهواتف والبريد، ودورة قبول المؤسسات.'],
-        ['الفصل 3', 'بوابة المؤسسات الزبونة: التسجيل، الدخول بالبصمة الرقمية، الصيانة، القارورات، الشكاوى والسجل.'],
-        ['الفصل 4', 'دورة الصيانة الصارمة (6 مراحل)، قفل التعيين، تجميع المُسلّمات، والدفع الفردي والصيانة الدورية.'],
-        ['الفصل 5', 'نظام بيع وتوصيل القارورات الجديدة: الكتالوج (11 صنفاً وأسعارها)، التتبع الحيّ، والعزل المالي.'],
-        ['الفصل 6', 'تقارير الصيانة الرسمية (PDF + Gmail) ونظام الشكاوى والملاحظات المجمّعة.'],
-        ['الفصل 7', 'تنبيهات تأخر الدفع لأكثر من 3 أيام، مراسلات Gmail الرسمية، والأصوات الـ 4 المخصصة.'],
-        ['الفصل 8', 'بوابة العمال الميدانيين: المهام، إدخال العدد الحقيقي، تقدم التوصيل، والعزل المالي الصارم.'],
-        ['الفصل 9', 'لوحة القيادة الإدارية الكاملة بأقسامها الـ 11، الشريط العلوي المثبّت، ومحاكي الاختبار الشامل.'],
-        ['الفصل 10', 'قاعدة البيانات الكاملة (20 جدولاً و46 فهرساً) ومنظومة البث اللحظي عبر WebSocket.'],
-        ['الفصل 11', 'الأمن السيبراني والتشفير: scrypt، AES-256-GCM، WebCrypto، CSRF، Rate Limiting، ومسارات الحماية.'],
-        ['الفصل 12', 'المراقبة الصحية الحية، الذاكرة المؤقتة، النسخ الاحتياطي التلقائي، تصدير المشروع، والتشغيل.'],
+        ['الفصل 1', 'البنية الهندسية، اللغات (AR/FR)، الوضعان الصباحي والداكن، شاشة الترحيب المتحركة، تطبيق PWA وبوابة LandingPortal.'],
+        ['الفصل 2', 'التغطية الجغرافية للولايات الـ 7، الخريطة التفاعلية، التحقق من الهواتف والبريد، ودورة قبول المؤسسات.'],
+        ['الفصل 3', 'بوابة المؤسسات الزبونة: التسجيل، الدخول بالبصمة التشفيرية، الصيانة، شراء القارورات، السجل والشكاوى.'],
+        ['الفصل 4', 'دورة الصيانة الصارمة (6 مراحل)، قفل التعيين، تجميع المُسلّمات، الدفع والفوترة، والصيانة الدورية (6 أشهر).'],
+        ['الفصل 5', 'بيع وتوصيل القارورات الجديدة: الكتالوج (11 صنفاً)، التتبع الحي (4 مراحل)، والتحليل المالي الموحّد والمعزول.'],
+        ['الفصل 6', 'منظومة الفواتير الرسمية، الأوراق المالية المستقلة (Facture & Proforma)، والختم والإمضاء الثلاثي الثبات.'],
+        ['الفصل 7', 'تقارير الصيانة الرسمية (PDF + Gmail) ونظام الشكاوى المجمّعة (مع زر العين للطيّ والتوسيع والحل الفردي).'],
+        ['الفصل 8', 'تنبيهات تأخر الدفع (> 3 أيام)، قوالب البريد التلقائي الـ 5 عبر Gmail، والأصوات الفورية الـ 4.'],
+        ['الفصل 9', 'بوابة العمال الميدانيين: المهام، إدخال العدد الحقيقي، تقدم التوصيل، والعزل المالي الصارم في الخادم.'],
+        ['الفصل 10', 'لوحة القيادة الإدارية الكاملة بأقسامها الـ 13 (4 مجموعات)، الشريط المثبّت، تذاكر PDF، ومحاكي الاختبار.'],
+        ['الفصل 11', 'قاعدة البيانات الكاملة (26 جدولاً و 62 فهرساً) ومنظومة البث اللحظي عبر WebSocket.'],
+        ['الفصل 12', 'الأمن السيبراني والتشفير: scrypt، AES-256-GCM، المصادقة الثنائية 2FA (TOTP)، WebCrypto، و CSRF.'],
+        ['الفصل 13', 'المراقبة الصحية، النسخ الاحتياطي، التصدير، ووضع الطوارئ (PLATFORM_OFFLINE).'],
       ],
       C.darkBar,
-      7.7
+      7.35
     );
 
     // =========================================================================
-    // CHAPTER 1: ARCHITECTURE, THEME, BILINGUALISM, PWA & LANDING PORTAL
+    // CHAPTER 1: ARCHITECTURE, BRANDING, THEME, BILINGUALISM, PWA & LANDING
     // =========================================================================
     y = addNewPage();
     y = drawChapterHeader(
       y,
       '1',
       'البنية الهندسية، الهوية البصرية، اللغات، وتطبيق الويب التقدمي (PWA)',
-      'تعمل المنصة كبنية متكاملة أحادية المنفذ (Port 3000) تجمع واجهة تفاعلية فورية مع خادم Express، قاعدة بيانات SQLite WAL مدمجة، وقناة WebSocket فورية.'
+      'تعمل المنصة كبنية متكاملة أحادية المنفذ تجمع واجهة React تفاعلية سريعة مع خادم Express، قاعدة بيانات SQLite WAL مدمجة (node:sqlite)، وقناة WebSocket فورية.'
     );
 
-    y = drawSubHeading(y, '1.1 المكدس التقني وتوزيع الأدوار', C.redDark);
+    y = drawSubHeading(y, '1.1 المكدس التقني، الهوية البصرية، واللغتان', C.redDark);
     y = drawCardGrid2Col(y, [
       {
         title: 'الواجهة الأمامية (Frontend SPA)',
-        body: 'مبنية بـ React 19 ولغة TypeScript مع Tailwind CSS وأداة Vite، تضم مكونات مستقلة لكل بوابة، تحميل كسول (Lazy Loading) لنوافذ النظام، وضبط تلقائي لاتجاه النص RTL عند العربية وLTR عند الفرنسية.',
+        body: 'مبنية بـ React 19 و TypeScript مع Tailwind CSS و Vite، وتستخدم التحميل الكسول (lazyWithRetry) لمحاكاة الاختبار ولوحات العمل، مع دعم حركة الانتقال الموحدة (OrderedStagePanel) واتجاه RTL/LTR تلقائياً.',
         accent: C.red,
       },
       {
         title: 'الخادم الخلفي والمنفذ الموحّد',
-        body: 'خادم Node.js وإطار Express يعمل على المنفذ 3000، يدير مسارات API المحمية (/api/*)، ضغط Gzip ذكي بدون كسر ملفات البث والتصدير، وإغلاق آمن (Graceful Shutdown) لتفريغ SQLite WAL.',
+        body: 'خادم Node.js 22 LTS وإطار Express يعمل على 0.0.0.0 والمنفذ PORT (افتراضي 3000 في التطوير و 8080 في الحاوية)، مع خدمة الأصول الثابتة المضغوطة، احتفاظ مؤقت بالملفات المتقاعدة أثناء التحديث، وإغلاق آمن.',
         accent: C.darkBar,
       },
       {
         title: 'الثنائية اللغوية الكاملة (AR / FR)',
-        body: 'دعم فوري وكامل للغتين العربية والفرنسية عبر قاموس i18n موحّد، ورسائل خطأ وإشعارات ثنائية اللغة صادرة من الخادم، وبريد إلكتروني رسمي يجمع اللغتين معاً.',
+        body: 'دعم فوري وكامل للغتين العربية والفرنسية عبر قاموس i18n موحّد ومعالج اتجاه النصوص المختلطة (BidiText / bidiText)، ورسائل خادم ثنائية اللغة، ومراسلات Gmail ثنائية اللغة.',
         accent: C.blue,
       },
       {
-        title: 'الوضع الصباحي (الفاتح افتراضياً) والوضع الداكن',
-        body: 'يفتح النظام افتراضياً بالوضع الصباحي بتباين نصي ومظهري محكَم عبر متغيرات CSS شاملة (بما في ذلك القوائم المنسدلة والخلفيات الشفافة والحدود)، مع زر تبديل فوري للوضع الداكن وحفظ الاختيار.',
+        title: 'الوضع الصباحي (افتراضياً) والوضع الداكن',
+        body: 'يفتح النظام افتراضياً بالوضع الصباحي عبر متغيرات CSS وتنسيقات متباينة للقوائم والنماذج والبطاقات، مع زر تبديل فوري (ThemeToggle) إلى الوضع الداكن وحفظ التفضيل محلياً.',
         accent: C.amber,
       },
     ]);
 
-    y = drawSubHeading(y, '1.2 البوابة الرئيسية (LandingPortal) وتطبيق PWA والتوقيت الرسمي', C.redDark);
+    y = drawSubHeading(y, '1.2 البوابة الرئيسية، شاشة الترحيب، الأدلة، وتطبيق PWA', C.redDark);
     y = drawBulletList(y, [
       {
         lead: 'واجهة الاستقبال الموحدة (LandingPortal)',
-        body: 'تعرض بطاقة التعريف الرسمية للمؤسسة، زر التثبيت كـ PWA، الشروط والأحكام القانونية (TermsModal)، وتتيح التنقل بين 4 أوضاع: الصفحة الرئيسية، تسجيل مؤسسة جديدة، دخول المؤسسات، ودخول العمال الميدانيين.',
+        body: 'تقدم تعريف الشركة، خريطة الولايات السبع (AlgeriaStaticMap)، زر تثبيت التطبيق (PWAInstallButton)، أدلة الاستخدام الرسمية القابلة للتنزيل بصيغتي PDF بالعربية والفرنسية (/guides/service-extincteurs-est-guide-ar.pdf و fr)، نافذة الشروط القانونية (TermsModal)، والتنقل بين 4 أوضاع: الرئيسية، تسجيل مؤسسة، دخول المؤسسات، ودخول العمال.',
       },
       {
-        lead: 'بوابة الإدارة المحمية (AdminLoginGate)',
-        body: 'بوابة مستقلة ومعزولة للإدارة العامة لا تظهر في الواجهة العامة ولا تمتلك روابط ظاهرة، ومحمية بتحقق خادمي ومصادقة ثنائية.',
+        lead: 'شاشة التحميل والترحيب المتحركة (BrandLoadingScreen & CompanyWelcomeSequence)',
+        body: 'رسوم متحركة متدرجة لإطفاء الشعلة وإظهار الشعار الرسمي الدائري (brand-emblem.jpeg) وكلمة ETS DJALOUDI FARES بسلاسة بعد تسجيل الدخول.',
       },
       {
-        lead: 'تطبيق الويب التقدمي (PWA)',
-        body: 'ملف Manifest مهيّأ للتثبيت المستقل (standalone) على الهواتف والحواسيب بأيقونات 192x192 وأيقونة 512x512 وأيقونة Maskable، مع تخزين الأصول الثابتة والأصوات الـ 4 في Service Worker (Workbox autoUpdate) وبقاء تنقّل الصفحات NetworkOnly لمنع أي كاش قديم.',
+        lead: 'بوابة الإدارة المعزولة (AdminLoginGate)',
+        body: 'مسار إداري مخفي عن الروابط العامة ومؤمّن بسطح تحقق خادمي (/api/ui/surface-verify) والمصادقة الثنائية TOTP 2FA.',
       },
       {
-        lead: 'مؤشر الاتصال وتوقيت الجزائر الرسمي',
-        body: 'يعرض مكوّن OfflineIndicator تنبيهاً فورياً عند فقدان الاتصال بالإنترنت؛ وتُحسب جميع التواريخ والساعات والسجلات والمؤقتات بتوقيت الجزائر الرسمي (UTC+1 / Africa/Algiers) بصيغة موحدة YYYY-MM-DD وصيغة HH:MM:SS.',
+        lead: 'تطبيق الويب التقدمي (PWA) وتوقيت الجزائر الرسمي',
+        body: 'ملف Manifest للتثبيت المستقل (192x192، 512x512، maskable 512x512)، وتخزين الأصول الثابتة والأصوات الـ 4 في Workbox مع إبقاء التنقّل NetworkOnly؛ كما يُعطل Service Worker تلقائياً في نطاقات المعاينة السحابية (*.run.app) لمنع تعليق الجلسات. وتُحسب كافة التواريخ والسجلات بتوقيت الجزائر الرسمي (UTC+1 / Africa/Algiers).',
       },
     ]);
 
@@ -587,7 +590,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       y,
       '2',
       'التغطية الجغرافية المعتمدة (7 ولايات) وحوكمة تسجيل المؤسسات',
-      'تغطي المنصة حصرياً 7 ولايات في الشرق الجزائري انطلاقاً من المقر الرئيسي بقسنطينة، مع قواعد إلزامية صارمة على التسجيل والتحقق من الهوية.'
+      'تغطي المنصة حصرياً 7 ولايات في الشرق الجزائري انطلاقاً من المقر الرئيسي بالخروب (ولاية قسنطينة)، مع قواعد إلزامية صارمة على التسجيل والتحقق.'
     );
 
     const wilayaRows = WILAYAS.map((w) => [
@@ -608,26 +611,26 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       ],
       wilayaRows,
       C.redDark,
-      7.9
+      7.8
     );
 
     y = drawSubHeading(y, '2.1 قواعد التحقق الصارمة ودورة قبول الحسابات', C.redDark);
     y = drawBulletList(y, [
       {
         lead: 'تصنيف المؤسسات والبيانات الإلزامية',
-        body: 'تُصنّف كل مؤسسة إما كقطاع عمومي/حكومي (public) أو قطاع خاص/تجاري (private)، مع إدخال اسم المؤسسة، اسم المسؤول/المدير، رقم التعريف الإحصائي (NIS)، الولاية، العنوان الدقيق، رقم الهاتف، والبريد الإلكتروني.',
+        body: 'تُصنّف كل مؤسسة إما كقطاع عمومي/حكومي (public) أو قطاع خاص/تجاري (private)، مع إدخال اسم المؤسسة، اسم المسؤول/المدير، رقم التعريف الإحصائي (NIS)، الولاية من القائمة المعتمدة فقط، العنوان الدقيق، رقم الهاتف، والبريد الإلكتروني (مع منع تكرار البريد النشط بفهرس فريد idx_companies_unique_active_email).',
       },
       {
         lead: 'التحقق من رقم الهاتف الجزائري وتطبيع الأرقام',
         body: 'يحوّل النظام تلقائياً الأرقام العربية والفارسية (٠-٩) إلى لاتينية ويزيل المسافات والرموز، ثم يفرض في الخادم والواجهة صيغة هاتف نقال جزائري صحيح مكوّن من 10 أرقام يبدأ بـ 05 أو 06 أو 07.',
       },
       {
-        lead: 'شرط الـ 25 قارورة للمؤسسات خارج ولاية قسنطينة',
-        body: 'داخل ولاية قسنطينة (25) تُقبل الطلبات بأي عدد من القارورات؛ أما في الولايات الـ 6 المجاورة فالتسجيل والطلبات تشترط حداً أدنى قدره 25 قارورة مع تصنيف الشريحة (extinguisher_tier: 25_plus أو under_25).',
+        lead: 'شرط الـ 25 قارورة خارج ولاية قسنطينة',
+        body: 'داخل ولاية قسنطينة (25) تُقبل الطلبات بأي عدد من القارورات (extinguisher_tier = constantine)؛ أما في الولايات الـ 6 المجاورة فالتسجيل والطلبات تشترط حداً أدنى قدره 25 قارورة (25_plus أو under_25).',
       },
       {
         lead: 'اعتماد الإدارة وإرسال بيانات الدخول تلقائياً',
-        body: 'يصل طلب التسجيل بحالة «بانتظار المراجعة» (pending) مع إشعار وصوت طلب جديد للإدارة. عند القبول، يولّد الخادم اسم مستخدم فريداً وكلمة مرور قوية (9 خانات)، يحفظ تجزئتها في scrypt ونسختها المشفرة بـ AES-256-GCM، ويرسلها فورياً عبر Gmail؛ أو يرفض الطلب مع سبب أو يسمح بالتراجع.',
+        body: 'يصل طلب التسجيل بحالة «بانتظار المراجعة» (pending) مع إشعار وصوت طلب جديد للإدارة. عند القبول، يولّد الخادم اسم مستخدم فريداً وكلمة مرور قوية (9 خانات)، يحفظ تجزئتها في scrypt ونسختها المشفرة بـ AES-256-GCM، ويرسلها فورياً عبر Gmail SMTP؛ مع إمكانية الرفض بذكر السبب أو التراجع لإعادة المراجعة.',
       },
     ]);
 
@@ -643,16 +646,16 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
 
     y = drawBulletList(y, [
       {
-        lead: 'تذكر الجهاز والدخول السريع (400 يوم)',
-        body: 'عند تفعيل «تذكرني»، ينشئ المتصفح زوج مفاتيح غير قابل للاستخراج عبر WebCrypto ECDSA ويربطه بملف تعريف مشفر (HttpOnly Cookie) صالح لـ 400 يوم متجددة تلقائياً، مما يتيح للمؤسسة الدخول السريع بنقرة واحدة مع خيار «نسيان هذا الجهاز».',
+        lead: 'تذكر الجهاز والدخول السريع بالبصمة التشفيرية (400 يوم)',
+        body: 'عند تفعيل «تذكرني»، ينشئ المتصفح زوج مفاتيح غير قابل للاستخراج عبر WebCrypto ECDSA P-256 ويربطه برمز دوّار في ملف تعريف مشفر (HttpOnly Cookie) صالح لـ 400 يوم متجددة تلقائياً، مما يتيح للمؤسسة الدخول السريع بنقرة واحدة مع خيار «نسيان هذا الجهاز».',
       },
       {
         lead: 'البطاقة التعريفية وحالة الزبون الدائم',
-        body: 'تعرض الواجهة بيانات المؤسسة الكاملة وولايتها وموعد التدخل التقديري. بمجرد تسليم أول عملية صيانة بنجاح، تكتسب المؤسسة صفة «زبون دائم» (is_permanent_client)، وعندها تتولى الإدارة إنشاء طلبات الصيانة الدورية اللاحقة بدلاً عن التكرار اليدوي.',
+        body: 'تعرض الواجهة بيانات المؤسسة الكاملة وولايتها وموعد التدخل التقديري. بمجرد تسليم أول عملية صيانة بنجاح، تكتسب المؤسسة صفة «زبون دائم» (is_permanent_client)، وعندها تتولى الإدارة إنشاء طلبات الصيانة الدورية اللاحقة وتوجيهها.',
       },
       {
         lead: 'طلب صيانة جديدة وقواعد القفل التفاعلي',
-        body: 'تدخل المؤسسة العدد التقريبي وأقرب تاريخ انتهاء صلاحية. يفرض الخادم قيداً فريداً (UNIQUE INDEX) يمنع فتح أكثر من طلب صيانة نشط واحد في نفس الوقت. وإذا كان لدى المؤسسة طلب صيانة جارٍ، تستبدل الواجهة رسالة المنع بسهم تفاعلي وعبارة «إضغط على السهم لمتابعة حالة الصيانة» ينقل الصفحة بسلاسة لمربع التتبع ويهزّ زر «متابعة طلب الصيانة» بوضوح.',
+        body: 'تدخل المؤسسة العدد التقريبي وأقرب تاريخ انتهاء صلاحية (مع مكوّن ExpiryDateInput الذكي). يفرض الخادم قيداً فريداً (UNIQUE INDEX) يمنع فتح أكثر من طلب صيانة نشط واحد في نفس الوقت. وإذا وُجد طلب جارٍ، تعرض الواجهة سهماً تفاعلياً ينقل المستخدم بسلاسة لمربع التتبع ويهزّ زر المتابعة.',
       },
       {
         lead: 'الإلغاء الهادئ قبل التأكيد',
@@ -660,11 +663,11 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       },
       {
         lead: 'شراء القارورات الجديدة والتتبع الحيّ (4 مراحل)',
-        body: 'من قسم شراء القارورات الجديدة، تختار المؤسسة الأصناف والكميات من الكتالوج المتاح. عند وجود طلبية مؤكدة لم تُسلّم بعد (أو طلبية معلقة)، يمنع الخادم إرسال طلبية ثانية (رمز 409) وتتحول واجهة التزويد تلقائياً إلى بطاقة تتبع حيّ تعرض تقدم التوصيل (قيد التأكيد ← قيد التجهيز ← خرج للتوصيل ← تم التسليم / مؤجلة) حتى لحظة التسليم.',
+        body: 'من قسم شراء القارورات الجديدة (CompanyCylinderOrdersView)، تختار المؤسسة الأصناف والكميات من الكتالوج المتاح (إن كانت الخدمة مفعّلة). عند وجود طلبية معلقة أو مؤكدة لم تُسلّم بعد، يمنع الخادم طلبية ثانية (409) وتتحول الواجهة تلقائياً لبطاقة تتبع حيّ تعرض تقدم التوصيل حتى التسليم.',
       },
       {
-        lead: 'سجل العمليات، الفواتير، والشكاوى بعد التسليم',
-        body: 'تستعرض المؤسسة تاريخ كل العمليات السابقة ومبالغها وتاريخ استحقاق الصيانة الدورية القادم (مع ترقيم صفحات Pagination). ولا يُفتح زر «تقديم ملاحظات أو شكوى» (5 إلى 2000 حرف) إلا بعد تسليم أول عملية صيانة أو شراء فعلية (حماية خادم 403 قبل التسليم).',
+        lead: 'سجل العمليات، الترقيم، والشكاوى بعد التسليم فقط',
+        body: 'تستعرض المؤسسة تاريخ كل العمليات السابقة ومبالغها وتاريخ استحقاق الصيانة الدورية القادم (مع ترقيم صفحات 20/50/100). ولا يُفتح نموذج تقديم ملاحظات أو شكوى (5 إلى 2000 حرف) إلا بعد تسليم أول عملية صيانة أو شراء فعلية (حماية خادم 403 قبل التسليم).',
       },
     ]);
 
@@ -687,32 +690,36 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
         { header: 'القواعد الصارمة والأقفال المرتبطة بالمرحلة', width: 230 },
       ],
       [
-        ['1. بانتظار التأكيد', 'awaiting_confirmation', 'الإدارة / المؤسسة', 'الطلب جديد؛ يمكن للمؤسسة إلغاؤه. لا يظهر للعامل الميداني قبل تأكيد الإدارة هاتفياً.'],
-        ['2. بانتظار الجمع', 'awaiting_collection', 'الإدارة / العامل', 'تؤكد الإدارة الطلب وتعيّن العامل والشاحنة من الأسطول المسجّل.'],
+        ['1. بانتظار التأكيد', 'awaiting_confirmation', 'الإدارة / المؤسسة', 'الطلب جديد؛ يمكن للمؤسسة إلغاؤه. لا يظهر للعامل الميداني قبل تأكيد الإدارة وتعيين الفريق.'],
+        ['2. بانتظار الجمع', 'awaiting_collection', 'الإدارة / العامل', 'تؤكد الإدارة الطلب وتعيّن العامل والشاحنة من جدول أسطول الشاحنات المسجّل (trucks).'],
         ['3. تم الجمع', 'collected', 'العامل / الإدارة', 'إلزامي: إدخال العدد الحقيقي الفعلي للقارورات (1–100000)؛ وتعديل العدد مسموح قبل الدفع فقط.'],
         ['4. تتم الصيانة', 'in_maintenance', 'العامل / الإدارة', 'قفل التعيين: يُقفل تغيير العامل والشاحنة؛ ويُفتح للإدارة إعداد تقرير الصيانة الرسمي.'],
         ['5. اكتملت الصيانة', 'maintenance_completed', 'العامل / الإدارة', 'اكتملت الصيانة التقنية، القارورات جاهزة للعودة إلى مقر المؤسسة.'],
-        ['6. تم التسليم', 'delivered', 'العامل / الإدارة', 'يُسجّل تاريخ التسليم، تتفعّل صفة الزبون الدائم، يُحسب موعد 6 أشهر، وتُجمع العملية مع دفع فردي.'],
+        ['6. تم التسليم', 'delivered', 'العامل / الإدارة', 'يُسجّل تاريخ التسليم، تتفعّل صفة الزبون الدائم، يُحسب موعد 6 أشهر، وتُفتح الفاتورة والدفع الفردي.'],
       ],
       C.redDark,
-      7.7
+      7.6
     );
 
     y = drawCalloutBox(
       y,
-      'التجميع التلقائي للمُسلّمات، استقلالية الدفع، والصيانة الدورية (6 أشهر)',
+      'التجميع التلقائي للمُسلّمات، الفوترة والدفع، والصيانة الدورية (6 أشهر)',
       [
         {
           lead: 'تجميع عمليات الصيانة المُسلّمة لكل مؤسسة',
-          body: 'بمجرد وصول عمليات الصيانة إلى مرحلة «تم التسليم» في لوحة الإدارة، تجتمع كافة عمليات المؤسسة الواحدة داخل مربع موحّد واحد لتفادي الفوضى، مع احتفاظ كل عملية غير مدفوعة داخل المربع بزرّين مستقلّين تماماً: «تحديد المبلغ المطلوب» و«تأكيد الدفع».',
+          body: 'بمجرد وصول عمليات الصيانة إلى مرحلة «تم التسليم»، تجتمع كافة عمليات المؤسسة الواحدة داخل مربع موحّد واحد في لوحة الإدارة، مع احتفاظ كل عملية غير مدفوعة بأدوات مستقلة: «تحديد المبلغ المطلوب»، «إنشاء/تعديل/إرسال الفاتورة الرسمية»، و«تأكيد الدفع».',
         },
         {
           lead: 'قواعد الدفع والتراجع (Undo) المحمية',
-          body: 'لا يُسمح بتأكيد الدفع قبل حالة «تم التسليم» (حماية 409)، ولا يُقبل إغلاق الدفع بدون مبلغ > 0؛ وبمجرد تأكيد الدفع يُقفل التراجع عن الحالة ويُقفل تعديل العدد الحقيقي وتقارير الصيانة للطلب. قبل الدفع، التراجع مسموح بخطوة واحدة فقط في كل مرة.',
+          body: 'لا يُسمح بتأكيد الدفع قبل حالة «تم التسليم» (حماية 409)، ولا يُقبل إغلاق الدفع بدون مبلغ > 0؛ وبمجرد تأكيد الدفع يُقفل التراجع عن الحالة ويُقفل تعديل العدد الحقيقي وتقارير الصيانة للطلب. كما تتيح الإدارة تعطيل/حذف الطلب للسلة الآمنة.',
+        },
+        {
+          lead: 'التصنيف المالي المترابط مع الفواتير',
+          body: 'تصنّف لوحة المالية كل عملية مُسلّمة إلى إحدى ثلاث حالات دقيقة: «مدفوعة ومحصّلة» (paid)، أو «مفوترة غير مدفوعة» (unpaid_invoiced: صدرت فاتورتها وأُرسلت ولم تُدفع بعد)، أو «بانتظار الفاتورة» (awaiting_invoice).',
         },
         {
           lead: 'حساب الصيانة الدورية آلياً (6 أشهر + تنبيه قبل 4 أيام)',
-          body: 'فور التسليم، يحسب الخادم تاريخ الاستحقاق الدوري بعد 6 أشهر بدقة (مع ضبط نهاية الشهور مثل 28/29 فيفري) وتاريخ التنبيه قبل الموعد بـ 4 أيام. ويفحص الخادم كل 60 ثانية ليصدر إشعار periodic_due بصوت periodic-alert.mp3 مع زر تحويل فوري لطلب جديد.',
+          body: 'فور التسليم، يحسب الخادم تاريخ الاستحقاق الدوري بعد 6 أشهر بدقة وتاريخ التنبيه قبل الموعد بـ 4 أيام. ويفحص الخادم كل 60 ثانية ليصدر إشعار periodic_due بصوت periodic-alert.mp3 مع زر تحويل فوري لطلب جديد.',
         },
       ],
       { bg: C.cardBg, border: C.redBorder, titleColor: C.redDark, dotColor: C.red }
@@ -724,8 +731,8 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
     y = drawChapterHeader(
       y,
       '5',
-      'نظام بيع وتوصيل القارورات الجديدة (11 صنفاً) والعزل المالي الكامل',
-      'خدمة تجارية متكاملة بكتالوج أسعار مرن، تتبع توصيل من 4 مراحل، تجميع للمبيعات المُسلّمة لكل مؤسسة، وفصل محاسبي كامل عن إيرادات الصيانة.'
+      'نظام بيع وتوصيل القارورات الجديدة (11 صنفاً) والتحليل المالي',
+      'خدمة تجارية متكاملة بكتالوج أسعار مرن مرتّب آلياً حسب العائلة والسعة، تتبع توصيل من 4 مراحل، فوترة مبيعات، وتقارير مالية دقيقة.'
     );
 
     y = drawSubHeading(y, '5.1 كتالوج القارورات الـ 11 الافتراضي في قاعدة البيانات (cylinder_catalog)', C.redDark);
@@ -752,44 +759,107 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
         ['11', 'eau_9kg', 'EAU 9 Kg (ماء 9 كغ)', 'ماء (eau)', '5 400 DZD'],
       ],
       C.redDark,
-      7.7
+      7.6
     );
 
-    y = drawSubHeading(y, '5.2 قواعد إدارة البيع، التوصيل، التجميع، والعزل المحاسبي', C.redDark);
+    y = drawSubHeading(y, '5.2 قواعد البيع، التوصيل، الفوترة، والتفصيل المالي حسب المصدر', C.redDark);
     y = drawBulletList(y, [
       {
-        lead: 'التحكم الديناميكي بالإدارة',
-        body: 'تستطيع الإدارة تعديل سعر أي صنف من الـ 11، إتاحته أو إخفاءه (is_available)، أو تفعيل/تعطيل خدمة بيع القارورات الجديدة على مستوى المنصة بالكامل (app_settings: cylinder_orders_enabled).',
+        lead: 'التحكم الديناميكي والترتيب الذكي (sortCylinderCatalog)',
+        body: 'تستطيع الإدارة تعديل سعر أي صنف من الـ 11 أو إتاحته/إخفاءه (is_available) أو تعطيل خدمة بيع القارورات الجديدة على مستوى المنصة بالكامل (cylinder_orders_enabled). وتُرتب الأصناف آلياً حسب العائلة ثم السعة الرقمية التصاعدية.',
       },
       {
         lead: 'قفل الطلبية الثانية وتعيين عامل التوصيل',
-        body: 'تحمل الطلبية رقماً تسلسلياً فريداً (CYL-YYMM-XXXXXX). يمنع الخادم إرسال طلبية جديدة ثانية أثناء وجود طلبية معلقة أو مؤكدة لم تُسلّم بعد (409)، وتؤكد الإدارة الطلبية مع تعيين عامل التوصيل، أو ترفضها مع توضيح السبب.',
+        body: 'تحمل الطلبية رقماً تسلسلياً فريداً (CYL-YYMM-XXXXXX). يمنع الخادم إرسال طلبية جديدة أثناء وجود طلبية معلقة أو مؤكدة لم تُسلّم بعد (409)، وتؤكد الإدارة الطلبية مع تعيين عامل التوصيل، أو ترفضها مع توضيح السبب.',
       },
       {
         lead: 'مراحل توصيل القارورات الـ 4 لدى العامل والمؤسسة',
         body: 'ينقل عامل التوصيل الطلبية عبر 4 حالات (delivery_progress): «قيد التجهيز» (preparing) ← «خرج للتوصيل» (out_for_delivery) ← «تم التسليم» (delivered) أو «تعذر التسليم / مؤجلة» (delivery_failed) مع إجبارية ذكر سبب لا يقل عن 3 أحرف وإشعار فوري للإدارة.',
       },
       {
-        lead: 'تجميع المبيعات المُسلّمة لكل مؤسسة مع الدفع المستقل',
-        body: 'بعد وصول الطلبيات لحالة «تم التسليم» في تبويب «طلبيات القارورات الجديدة»، تتجمع عمليات الشراء المتكررة لنفس المؤسسة في مربع موحّد واحد، وتبقى كل عملية غير مدفوعة بزرّين مستقلّين («تحديد المبلغ المطلوب» و«تأكيد الدفع») مع حماية إلغاء التسليم بعد الدفع.',
+        lead: 'تجميع المبيعات المُسلّمة وفوترتها',
+        body: 'تتجمع عمليات الشراء المُسلّمة لنفس المؤسسة في مربع موحّد واحد، مع أزرار مستقلة لكل عملية غير مدفوعة لتحديد المبلغ، إصدار فاتورة مبيعات رسمية (order_source = cylinder_sale)، أو تأكيد الدفع؛ مع حماية إلغاء التسليم بعد الدفع.',
       },
       {
-        lead: 'العزل المالي الكامل والسجل الزمني',
-        body: 'تُحسب مؤشرات بيع القارورات (المحصّل، غير المدفوع، وعدد القارورات المباعة) حسب الفترات (اليوم، أسبوع، شهر، 6 أشهر، سنة، الكل) بمعزل تام عن مالية الصيانة، مع تسجيل كل حدث في جدول cylinder_order_logs.',
+        lead: 'التحليل المالي الشامل والمعزول (/api/admin/finance-stats)',
+        body: 'يوفّر تبويب الرئيسية والمالية تقارير مالية شاملة وقابلة للفرز حسب المصدر (الكل / الصيانة فقط / مبيعات القارورات فقط)، والفترة (اليوم، أسبوع، شهر، 6 أشهر، سنة، الكل، أو نطاق تاريخ مخصّص)، والحالة (محصّلة، مفوترة غير مدفوعة، بانتظار الفاتورة).',
       },
     ]);
 
     // =========================================================================
-    // CHAPTER 6: MAINTENANCE PDF REPORTS & GROUPED COMPLAINTS
+    // CHAPTER 6: OFFICIAL INVOICES, FINANCIAL PAPERS & TRIPLE-PERSISTED STAMP
     // =========================================================================
     y = drawChapterHeader(
       y,
       '6',
+      'منظومة الفواتير الرسمية، الأوراق المالية المستقلة، والختم والإمضاء',
+      'محرك فوترة احترافي بصيغة PDF A4 متطابق مع الهوية القانونية والبنكية للمؤسسة، يدعم الضريبة HT/TTC، الفواتير الأولية Proforma، وحفظ الختم بثلاث طبقات.'
+    );
+
+    y = drawSubHeading(y, '6.1 الفواتير الرسمية المرتبطة بالعمليات (invoices & invoice_items)', C.redDark);
+    y = drawBulletList(y, [
+      {
+        lead: 'نطاق الارتباط وتفاصيل الترويسة القانونية',
+        body: 'تُنشأ الفواتير الرسمية لعمليات الصيانة أو مبيعات القارورات الجديدة بعد التسليم عبر نافذة InvoiceModal. يتضمن القالب ترويسة ETS DJALOUDI FARES والعنوان (الخروب، قسنطينة) والبيانات القانونية والبنكية (RC، NF، N° Art، NCB BNA، CCP، NIS، الهاتف).',
+      },
+      {
+        lead: 'كتالوج أنواع المطفآت الـ 13 للفواتير والترتيب الذكي',
+        body: 'يبدأ جدول invoice_extinguisher_types بـ 13 صنفاً افتراضياً (PG 1–50 Kg، EP 4–9 Kg، CO2 2–10 Kg) مع إمكانية الإضافة والتعديل والحذف من الإدارة وإعادة الترتيب التلقائي عبر sortExtinguisherTypes.',
+      },
+      {
+        lead: 'الترقيم السنوي، الضريبة HT/TTC، والحساب بالسنتيم (Centimes)',
+        body: 'ترقيم تلقائي متسلسل (001/YYYY) أو يدوي فريد، ودعم وضعي الضريبة TTC و HT مع نسبة TVA قابلة للتعديل (افتراضياً 19%)، وحساب دقيق بالسنتيم لتجنب أخطاء الفاصلة العائمة، وتفقيط المبلغ تلقائياً باللغة الفرنسية (amount_words_fr)، وتعدد صفحات آلي بحد 12 سطراً في الصفحة.',
+      },
+      {
+        lead: 'المعاينة بـ MuPDF WASM، الإرسال عبر Gmail، والأرشفة',
+        body: 'معاينة حيّة للصفحات بالصورة عبر MuPDF WASM (مع بديل Ghostscript)، وطباعة أو تنزيل فوري، وإرسال بالبريد الإلكتروني للمؤسسة مرفقاً بـ PDF عبر Gmail SMTP. وتُؤرشف الفواتير المرسلة في تبويب «الفواتير» مجمّعة حسب المؤسسة ومصنّفة بين الصيانة والبيع وقابلة للبحث بالاسم والرقم والسنة مع عداد غير المقروء.',
+      },
+    ]);
+
+    y = drawSubHeading(y, '6.2 الأوراق المالية المستقلة (Factures & Factures Proforma — financial_papers)', C.redDark);
+    y = drawBulletList(y, [
+      {
+        lead: 'إصدار حر منفصل عن طلبات الصيانة والبيع',
+        body: 'من تبويب «الأوراق المالية» ومعالج FinancialPaperModal (من 7 خطوات)، تصدر الإدارة مستندات مالية مستقلة لأي زبون (الاسم والعنوان) سواء كـ «فاتورة رسمية» (invoice برقم فريد إلزامي) أو «فاتورة أولية» (FACTURE PROFORMA دون رقم تسلسلي وبصيغة إقفال مخصصة).',
+      },
+      {
+        lead: 'الفئات الثلاث وضبط لغة التسمية في فئة «أخرى»',
+        body: 'تدعم 3 فئات: صيانة (maintenance)، بيع قارورات (sale)، أو خدمات/منتجات أخرى (other) التي تفرض التحقق بالخادم والواجهة (isFrenchOnlyDesignationText) من كتابة التسمية بالفرنسية/اللاتينية فقط لضمان جودة الفاتورة الرسمية.',
+      },
+      {
+        lead: 'المرونة في التاريخ والتعديل اللاحق',
+        body: 'خيار الإصدار بتاريخ محدد أو بدون تاريخ (has_date)، مع إمكانية فتح الورقة المالية لاحقاً لتعديلها وإعادة توليد ملف PDF الخاص بها مع وسمها كـ «معدّلة» (is_edited).',
+      },
+    ]);
+
+    y = drawSubHeading(y, '6.3 الختم والإمضاء الرسمي بالثبات الثلاثي (Triple Persistence)', C.redDark);
+    y = drawCalloutBox(
+      y,
+      'آلية حماية واستمرارية صورة الختم والتوقيع (invoice-stamp-signature.png)',
+      [
+        {
+          lead: 'التحقق الصارم عند الرفع',
+          body: 'يقبل الخادم صور PNG أصلية فقط (فحص 8-byte PNG Magic + IHDR والأبعاد بين 16px و 12000px بحد 10 MB) ويوضع الختم تلقائياً أسفل عبارة Cachet et Signature في كل الفواتير والأوراق المالية.',
+        },
+        {
+          lead: 'الحفظ المتزامن عبر ثلاث طبقات + الشفاء الذاتي',
+          body: 'يُحفظ الختم فورياً في: (1) قاعدة البيانات app_settings بصيغة Base64، (2) مجلد data/assets/، (3) مجلد server/persisted-assets/ مع ملف .meta.json (المستبعد من GitHub لحماية الختم الرسمي)، بالإضافة لخزنة المتصفح المحلية (stampVault). وعند القراءة، يعيد الخادم ترميم أي طبقة مفقودة تلقائياً ما لم يُحذف الختم صراحةً.',
+        },
+      ],
+      { bg: C.emeraldTint, border: '#A7F3D0', titleColor: C.emerald, dotColor: C.emerald }
+    );
+
+    // =========================================================================
+    // CHAPTER 7: MAINTENANCE PDF REPORTS & GROUPED COMPLAINTS
+    // =========================================================================
+    y = drawChapterHeader(
+      y,
+      '7',
       'تقارير الصيانة الرسمية (PDF + Gmail) ونظام الشكاوى المجمّعة',
       'آليتان موثقتان للتوثيق التقني الرسمي بعد الصيانة ولمتابعة ملاحظات وشكاوى المؤسسات بعد التسليم.'
     );
 
-    y = drawSubHeading(y, '6.1 دورة حياة تقرير الصيانة الرسمي (maintenance_reports)', C.redDark);
+    y = drawSubHeading(y, '7.1 دورة حياة تقرير الصيانة الرسمي (maintenance_reports)', C.redDark);
     y = drawBulletList(y, [
       {
         lead: 'الأهلية والتوقيت المسموح',
@@ -801,37 +871,41 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       },
       {
         lead: 'المعاينة، التوليد، الإرسال عبر Gmail والأرشفة الدائمة',
-        body: 'تحفظ الإدارة المسودة (draft) بضغط «تأكيد التقرير»، وعند الإرسال يولّد الخادم ملف PDF رسمياً A4 متضمناً الشعار ورمز التقرير (RPT-...)، ويرسله مرفقاً لبريد المؤسسة عبر Gmail SMTP. ولا يُعلّم التقرير كـ «مُرسل» (sent) ولا يُحفظ نهائياً في data/reports إلا بعد نجاح التسليم البريدي الفعلي لمنع التكرار أو الضياع.',
+        body: 'تحفظ الإدارة المسودة (draft) بضغط «تأكيد التقرير»، وعند الإرسال يولّد الخادم ملف PDF رسمياً A4 متضمناً الشعار ورمز التقرير، ويرسله مرفقاً لبريد المؤسسة عبر Gmail SMTP. ولا يُعلّم التقرير كـ «مُرسل» (sent) ولا يُحفظ نهائياً في data/reports إلا بعد نجاح التسليم البريدي الفعلي.',
       },
       {
         lead: 'تبويب «تقارير الصيانة» المستقل',
-        body: 'يعرض التقارير المرسلة مجمّعة حسب المؤسسة، قابلة للبحث بالاسم أو الهاتف أو الرقم التسلسلي، مع شارة تنبيه للتقارير غير المقروءة (admin_seen_at)، ومعاينة فورية داخل المتصفح (inline) وتنزيل مباشر بالاسم العربي الدقيق.',
+        body: 'يعرض التقارير المرسلة مجمّعة حسب المؤسسة، قابلة للبحث بالاسم أو الهاتف أو الرقم التسلسلي، مع شارة تنبيه للتقارير غير المقروءة (admin_seen_at)، ومعاينة أو طباعة أو تنزيل مباشر بالاسم العربي الدقيق.',
       },
     ]);
 
-    y = drawSubHeading(y, '6.2 نظام الشكاوى والملاحظات المجمّعة (company_complaints)', C.redDark);
+    y = drawSubHeading(y, '7.2 نظام الشكاوى والملاحظات المجمّعة (company_complaints)', C.redDark);
     y = drawBulletList(y, [
       {
         lead: 'تجميع الشكاوى وحق الإرسال بعد التسليم فقط',
         body: 'يُمنع إرسال أي شكوى من الخادم قبل إتمام أول عملية تسليم فعلية (صيانة أو شراء قارورات). وتظهر شكاوى المؤسسة الواحدة مجمّعة في مربع واحد داخل تبويب «الشكاوى والملاحظات» مرتبة مع التوقيت الدقيق لكل شكوى.',
       },
       {
-        lead: 'الحل الفردي الآمن والانتقال التلقائي لقيد المعالجة',
-        body: 'تملك كل شكوى مفتوحة زر حل مستقل يفتح نافذة تأكيد واضحة (حفظ الحل ✅ / تراجع وإلغاء 🚫). وفور تأكيد الحل، تتبدل حالة الشكوى وتنتقل الصفحة تلقائياً إلى فلتر «قيد المعالجة» مع إظهار رقم هاتف المؤسسة كزر اتصال أخضر على الموبايل ونص عادي للنسخ على الحاسوب.',
+        lead: 'زر العين للطيّ والتوسيع الافتراضي (تنظيم البطاقات)',
+        body: 'تُعرض بطاقات شكاوى المؤسسات مطوية افتراضياً لإظهار ملخص سريع للمؤسسة وعدد شكاواها، مع زر عين صغير (Eye / EyeOff) في رأس كل بطاقة لفتح أو إغلاق تفاصيل شكاوى تلك المؤسسة دون ازدحام الشاشة.',
+      },
+      {
+        lead: 'الحل الفردي الآمن والانتقال التلقائي',
+        body: 'تملك كل شكوى مفتوحة زر حل مستقل يفتح نافذة تأكيد واضحة. وفور تأكيد الحل، تتبدل حالة الشكوى وتنتقل الصفحة مع إظهار رقم هاتف المؤسسة كزر اتصال أخضر على الموبايل ونص عادي للنسخ على الحاسوب.',
       },
     ]);
 
     // =========================================================================
-    // CHAPTER 7: OVERDUE PAYMENTS (>3 DAYS), GMAIL MAILER & 4 CUSTOM SOUNDS
+    // CHAPTER 8: OVERDUE PAYMENTS (>3 DAYS), GMAIL MAILER & 4 CUSTOM SOUNDS
     // =========================================================================
     y = drawChapterHeader(
       y,
-      '7',
+      '8',
       'تنبيهات تأخر الدفع (> 3 أيام)، البريد التلقائي (Gmail) والأصوات الـ 4',
-      'رقابة مالية ذكية على مستحقات القطاع الخاص، مع منظومة مراسلة بريدية ثنائية اللغة وأربع نغمات تنبيه فورية.'
+      'رقابة مالية ذكية على مستحقات القطاع الخاص، مع منظومة مراسلة بريدية ثنائية اللغة تضم 5 قوالب رسمية وأربع نغمات تنبيه فورية.'
     );
 
-    y = drawSubHeading(y, '7.1 مراقبة تأخر الدفع للمؤسسات الخاصة (> 72 ساعة)', C.redDark);
+    y = drawSubHeading(y, '8.1 مراقبة تأخر الدفع للمؤسسات الخاصة (> 72 ساعة)', C.redDark);
     y = drawBulletList(y, [
       {
         lead: 'الشرط التلقائي للمراقبة (كل 60 ثانية)',
@@ -839,29 +913,30 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       },
       {
         lead: 'محتوى التنبيه وإجراء التذكير الفردي عبر Gmail',
-        body: 'يبث الخادم إشعار payment_overdue:alert يحمل اسم المؤسسة، الولاية، رقم الهاتف، والمبلغ المطلوب بالدينار. وتجد الإدارة داخل الإشعار زر «تذكير المؤسسة» الذي يرسل رسالة بريد احترافية عاجلة مرة واحدة فقط (بحماية صارمة في الخادم والواجهة ضد إعادة الإرسال)، ويسجّل العملية في «سجل إرسال تذكيرات الدفع» تحت تبويب «السجلات والنسخ».',
+        body: 'يبث الخادم إشعار payment_overdue:alert يحمل اسم المؤسسة، الولاية، رقم الهاتف، والمبلغ المطلوب بالدينار. وتجد الإدارة داخل الإشعار زر «تذكير المؤسسة» الذي يرسل رسالة بريد احترافية عاجلة مرة واحدة فقط (بحماية صارمة ضد إعادة الإرسال)، ويسجّل العملية في «سجل إرسال تذكيرات الدفع».',
       },
     ]);
 
-    y = drawSubHeading(y, '7.2 جميع قوالب البريد التلقائي (Gmail / SMTP)', C.redDark);
+    y = drawSubHeading(y, '8.2 جميع قوالب البريد التلقائي الـ 5 (Gmail / SMTP)', C.redDark);
     y = drawRtlTable(
       y,
       [
-        { header: 'نوع الرسالة', width: 120, isBold: true },
-        { header: 'الموضوع والجهة', width: 165 },
-        { header: 'السجل والأرشيف في القاعدة', width: 230 },
+        { header: 'نوع الرسالة', width: 122, isBold: true },
+        { header: 'الموضوع والجهة', width: 168 },
+        { header: 'السجل والأرشيف في القاعدة', width: 225 },
       ],
       [
-        ['1. تفعيل حساب المؤسسة', 'عند قبول طلب تسجيل المؤسسة بالبيانات المولّدة', 'ثنائية اللغة (عربي/فرنسي) + تُحفظ في جدول email_dispatches.'],
-        ['2. تحديث بيانات الدخول', 'عند إعادة توليد كلمة مرور مؤسسة من لوحة الإدارة', 'إشعار أمني بإلغاء البيانات السابقة + حفظ في email_dispatches.'],
+        ['1. تفعيل حساب المؤسسة', 'عند قبول طلب تسجيل المؤسسة بالبيانات المولّدة', 'ثنائية اللغة (AR/FR) + تُحفظ في جدول email_dispatches (credentials_send).'],
+        ['2. تحديث بيانات الدخول', 'عند إعادة توليد كلمة مرور مؤسسة من لوحة الإدارة', 'إشعار أمني بإلغاء البيانات السابقة + حفظ في email_dispatches (credentials_regen).'],
         ['3. تقرير الصيانة الرسمي', 'من طلب الصيانة بإرفاق ملف PDF التقني', 'يتطلب نجاح SMTP فعلياً ليؤرشف التقرير كمرسل (sent) في data/reports.'],
-        ['4. تذكير تأخر الدفع', 'من تنبيه تأخر دفع المؤسسة الخاصة (> 3 أيام)', 'إرسال لمرة واحدة فقط + أرشفة مفصّلة في payment_reminder_dispatches.'],
+        ['4. الفاتورة الرسمية PDF', 'عند إرسال فاتورة صيانة أو مبيعات من نافذة الفواتير', 'ثنائية اللغة مع الإجمالي والرقم المرجعي + حفظ في email_dispatches (invoice).'],
+        ['5. تذكير تأخر الدفع', 'من تنبيه تأخر دفع المؤسسة الخاصة (> 3 أيام)', 'إرسال لمرة واحدة فقط + أرشفة مفصّلة في payment_reminder_dispatches.'],
       ],
       C.darkBar,
-      7.7
+      7.55
     );
 
-    y = drawSubHeading(y, '7.3 منظومة الأصوات الفورية الـ 4 (Web Audio API + HTMLAudio)', C.redDark);
+    y = drawSubHeading(y, '8.3 منظومة الأصوات الفورية الـ 4 (Web Audio API + HTMLAudio)', C.redDark);
     y = drawRtlTable(
       y,
       [
@@ -873,20 +948,20 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
         ['shopify-order.mp3', 'طلب جديد / حساب جديد / إسناد عامل', 'فك تشفير مسبق في AudioContext مع بديل HTMLAudio، ويعمل مع WebSocket لحظياً.'],
         ['periodic-alert.mp3', 'تنبيه موعد الصيانة الدورية (قبل 4 أيام)', 'يعمل تلقائياً عند رصد الاستحقاق من الخادم وبث إشعار periodic_due للإدارة.'],
         ['complaint-alert.mp3', 'وصول ملاحظة أو شكوى جديدة من مؤسسة', 'تنبيه صوتي مخصص عند بث الحدث complaint:created للإدارة.'],
-        ['payment-overdue-alert.mp3', 'تأخر دفع مؤسسة خاصة لأكثر من 3 أيام', 'نغمة إنذار مميزة عند بث الحدث payment_overdue:alert (مع حذف أدوات التجربة المؤقتة نهائياً).'],
+        ['payment-overdue-alert.mp3', 'تأخر دفع مؤسسة خاصة لأكثر من 3 أيام', 'نغمة إنذار مميزة عند بث الحدث payment_overdue:alert للإدارة.'],
       ],
       C.redDark,
-      7.7
+      7.6
     );
 
     // =========================================================================
-    // CHAPTER 8: EMPLOYEE PORTAL & FINANCIAL ISOLATION
+    // CHAPTER 9: EMPLOYEE PORTAL & FINANCIAL ISOLATION
     // =========================================================================
     y = drawChapterHeader(
       y,
-      '8',
+      '9',
       'بوابة العمال الميدانيين ومنظومة العزل الأمني للمعطيات',
-      'واجهة ميدانية خفيفة وسريعة للعامل على الهاتف الذكي، مع حجب تام لأي بيانات مالية أو أسعار أو معلومات إدارية حساسة.'
+      'واجهة ميدانية خفيفة وسريعة للعامل على الهاتف الذكي، مع حجب تام لأي بيانات مالية أو أسعار أو فواتير أو معلومات إدارية حساسة.'
     );
 
     y = drawBulletList(y, [
@@ -904,119 +979,128 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       },
       {
         lead: 'العزل الأمني الصارم في الخادم (Zero Financial Exposure)',
-        body: 'تجرد استعلامات SQL في مسارات employeeRoutes بالكامل أي حقل مالي (amount_dzd، unit_price_dzd، line_total_dzd، total_amount_dzd، payment_status) وكذلك أرقام الشاحنات والملاحظات الداخلية السرية للإدارة، مع دعم تذكر الجهاز (400 يوم + WebCrypto).',
+        body: 'تجرد استعلامات SQL في مسارات employeeRoutes بالكامل أي حقل مالي (amount_dzd، unit_price_dzd، line_total_dzd، total_amount_dzd، payment_status، الفواتير) وكذلك أرقام الشاحنات والملاحظات الداخلية السرية للإدارة، مع دعم تذكر الجهاز (400 يوم + WebCrypto).',
       },
     ]);
 
     // =========================================================================
-    // CHAPTER 9: 11 ADMIN DASHBOARD SECTIONS + PINNED BAR + TEST WIZARD
+    // CHAPTER 10: 13 ADMIN DASHBOARD SECTIONS + PINNED BAR + TEST WIZARD
     // =========================================================================
     y = drawChapterHeader(
       y,
-      '9',
-      'لوحة القيادة الإدارية (11 قسماً متكاملاً)، الشريط المثبّت، ومحاكي الاختبار',
+      '10',
+      'لوحة القيادة الإدارية (13 قسماً في 4 مجموعات)، الشريط المثبّت، ومحاكي الاختبار',
       'قيادة مركزية كاملة للمنصة عبر 4 مجموعات تنقل رئيسية وشريط علوي مثبّت لا يختفي أثناء التمرير.'
     );
 
     y = drawRtlTable(
       y,
       [
-        { header: 'القسم', width: 105, isBold: true },
+        { header: 'القسم (13 قسماً)', width: 105, isBold: true },
         { header: 'المجموعة', width: 88 },
         { header: 'كافة الأدوات والوظائف والمؤشرات المتاحة داخل القسم', width: 322 },
       ],
       [
-        ['1. الرئيسية والمالية', 'القيادة والمالية', 'مؤشرات الأداء (المؤسسات، الصيانات النشطة، المنتهية، الطلبات المعلقة)، الإيرادات المحصّلة وغير المدفوعة حسب الفترة، تنبيهات الصيانة الدورية وتحويلها، وتنبيهات تأخر الدفع (> 3 أيام).'],
-        ['2. الصيانات', 'العمليات والمبيعات', 'فلترة وتتبع المراحل الـ 6، إنشاء طلب من الإدارة، تعيين العامل والشاحنة، تعديل العدد الحقيقي، فتح نموذج تقرير الصيانة PDF، التجمع التلقائي للعمليات المُسلّمة لكل مؤسسة، وأزرار تحديد المبلغ وتأكيد الدفع الفردي، مع تعطيل/حذف للسلة.'],
-        ['3. طلبيات القارورات الجديدة', 'العمليات والمبيعات', 'إحصائيات ومالية القارورات المعزولة حسب الفترة، إدارة الكتالوج (11 صنفاً) وتفعيل الخدمة، مراجعة الطلبيات المعلقة وتعيين عامل التوصيل أو الرفض، وتجمع المبيعات المُسلّمة لكل مؤسسة مع تحكم دفع فردي.'],
+        ['1. الرئيسية والمالية', 'القيادة والمالية', 'مؤشرات الأداء الشاملة، التحليل المالي القابل للفرز (الكل/الصيانة/البيع، الفترات + نطاق مخصص، المحصّلة/المفوترة غير المدفوعة/بانتظار الفاتورة)، تنبيهات الصيانة الدورية، وتنبيهات تأخر الدفع (> 3 أيام).'],
+        ['2. الصيانات', 'العمليات والمبيعات', 'فلترة وتتبع المراحل الـ 6، إنشاء طلب من الإدارة، تعيين العامل والشاحنة، تعديل العدد الحقيقي، فتح تقرير الصيانة PDF أو الفاتورة الرسمية، تجميع المُسلّمات لكل مؤسسة، الدفع الفردي، والتعطيل/الحذف للسلة.'],
+        ['3. طلبيات القارورات الجديدة', 'العمليات والمبيعات', 'إحصائيات ومالية القارورات المعزولة، إدارة الكتالوج (11 صنفاً) وتفعيل الخدمة، تأكيد الطلبيات وتعيين عامل التوصيل أو الرفض، وتجمع المبيعات المُسلّمة لكل مؤسسة مع الفوترة والدفع الفردي.'],
         ['4. طلبات الحسابات', 'الشركاء والموارد', 'مراجعة المؤسسات المسجّلة حديثاً، القبول مع التوليد الآلي للحساب وإرسال Gmail تلقائياً، الرفض مع السبب، أو إعادة الطلب للمراجعة.'],
-        ['5. المؤسسات', 'الشركاء والموارد', 'دليل المؤسسات الشامل، إضافة/تعديل البيانات، حقل «الملاحظات السرّية للإدارة فقط»، تصنيف الزبون الدائم، تفعيل/تعطيل الحساب، كشف كلمات المرور المشفّرة (بكود الكشف)، إعادة توليد البيانات وإرسالها، أو النقل للسلة.'],
+        ['5. المؤسسات', 'الشركاء والموارد', 'دليل المؤسسات الشامل، إضافة/تعديل البيانات، حقل «الملاحظات السرّية للإدارة فقط»، تصنيف الزبون الدائم، تفعيل/تعطيل الحساب، كشف كلمات المرور المشفّرة (بكود الكشف)، إعادة التوليد، أو النقل للسلة.'],
         ['6. إدارة العمال', 'الشركاء والموارد', 'إنشاء وتعديل وتعطيل حسابات العمال الميدانيين، مراقبة المهام النشطة وسجل النشاط الزمني الكامل لكل عامل، كشف أو إعادة توليد كلمة المرور، أو الحذف للسلة.'],
-        ['7. الشاحنات', 'الشركاء والموارد', 'إدارة أسطول الشاحنات (رقم تسلسلي، رقم الشاحنة، العلامة، الاسم، اللوحة) وربطها بأوامر الصيانة قبل قفل التعيين عند مرحلة «تتم الصيانة».'],
-        ['8. البيانات المحذوفة', 'الحماية والنظام', 'سلة محذوفات محمية للمؤسسات، أوامر الصيانة، طلبيات القارورات، والعمال؛ تتيح الاسترجاع الآمن أو الحذف النهائي الدائم بكود حذف سري منفصل.'],
-        ['9. الشكاوى والملاحظات', 'الحماية والنظام', 'تجميع شكاوى كل مؤسسة في مربع واحد، مرشحات الحالة (مفتوحة / قيد المعالجة)، زر اتصال مباشر على الهاتف، وزر حل مستقل محمي بنافذة التأكيد والانتقال التلقائي.'],
-        ['10. تقارير الصيانة', 'الحماية والنظام', 'أرشيف التقارير الرسمية المُرسلة مجمّعاً لكل مؤسسة، بحث بالاسم أو الهاتف أو الرقم التسلسلي، تصفير عداد غير المقروء، معاينة PDF داخل الصفحة أو تنزيله بالاسم العربي.'],
-        ['11. السجلات والنسخ', 'الحماية والنظام', 'سجل إرسال بيانات المؤسسات، سجل إرسال تذكيرات الدفع (> 3 أيام)، مراقبة صحة الخادم المباشرة، إدارة وتدوير رمز الكشف وكود الحذف، النسخ الاحتياطي وتنزيله، تحميل التقرير النهائي PDF، وتصدير أرشيف المشروع tar.gz.'],
+        ['7. الشاحنات', 'الشركاء والموارد', 'إدارة أسطول الشاحنات (seq_number، truck_number، brand، name، plate_number) وربطها بأوامر الصيانة قبل قفل التعيين عند مرحلة «تتم الصيانة».'],
+        ['8. الفواتير', 'الشركاء والموارد', 'إدارة صورة الختم والإمضاء PNG (الثلاثي الثبات)، كتالوج أنواع المطفآت الـ 13، أرشيف الفواتير الرسمية المرسلة مجمّعاً حسب المؤسسة (صيانة/بيع)، بحث بالاسم والرقم والسنة، معاينة وطباعة وتنزيل.'],
+        ['9. الأوراق المالية', 'الشركاء والموارد', 'إنشاء وإدارة الفواتير المستقلة والفواتير الأولية (Proforma) في 3 فئات (صيانة، بيع، أخرى بالفرنسية)، HT/TTC، بتاريخ أو بدون تاريخ، مع التعديل اللاحق والمعاينة والطباعة والتنزيل.'],
+        ['10. البيانات المحذوفة', 'الحماية والنظام', 'سلة محذوفات محمية للمؤسسات، أوامر الصيانة، طلبيات القارورات، والعمال؛ تتيح الاسترجاع الآمن أو الحذف النهائي الدائم بكود حذف سري منفصل.'],
+        ['11. الشكاوى والملاحظات', 'الحماية والنظام', 'تجميع شكاوى كل مؤسسة في بطاقة واحدة مطوية افتراضياً مع زر العين للعرض، مرشحات الحالة، زر اتصال مباشر بالهاتف، وزر حل فردي محمي بنافذة التأكيد.'],
+        ['12. تقارير الصيانة', 'الحماية والنظام', 'أرشيف التقارير الرسمية المُرسلة مجمّعاً لكل مؤسسة، بحث بالاسم أو الهاتف أو الرقم التسلسلي، تصفير عداد غير المقروء، معاينة PDF أو تنزيله بالاسم العربي.'],
+        ['13. السجلات والنسخ', 'الحماية والنظام', 'المصادقة الثنائية للإدارة 2FA (TOTP) وإدارة الجلسات، سجل إرسال البريد وتذكيرات الدفع، المراقبة الصحية، تدوير رمز الكشف وكود الحذف، النسخ الاحتياطي وتنزيله، تحميل التقرير النهائي PDF، وتصدير المشروع tar.gz.'],
       ],
       C.redDark,
-      7.4
+      7.1
     );
 
     y = drawBulletList(y, [
       {
-        lead: 'الشريط العلوي المثبّت (Fixed Header)',
-        body: 'مثبّت أعلى الشاشة (fixed top-0 inset-x-0 z-40) مع حيز تعويضي متطابق، يضم زر القائمة على الموبايل، الشعار، تبديل اللغة، الوضع الصباحي/الداكن، جرس الإشعارات الفورية مع تصنيفها وقراءتها، وزر تشغيل محاكي الاختبار.',
+        lead: 'الشريط العلوي المثبّت وتذاكر PDF الآمنة (15 دقيقة)',
+        body: 'مثبّت أعلى الشاشة مع حيز تعويضي متطابق، يضم القائمة، الشعار، اللغة، المظهر، جرس الإشعارات، وزر الاختبار. وتعمل روابط تنزيل وطباعة PDF عبر تذاكر مؤقتة موقّعة بـ HMAC (ADMIN_PDF_TICKET_TTL_MS = 15 دقيقة) لضمان العمل السلس داخل Safari و iFrame.',
       },
       {
         lead: 'محاكي الاختبار التفاعلي (AdminTestWizardModal)',
-        body: 'معالج من 5 خطوات داخل لوحة الإدارة يمكّن المدير من تسجيل مؤسسة تجريبية حقيقية، محاكاة دورة الصيانة الـ 6 مراحل أو دورة شراء وتوصيل القارورات، مراقبة السجل الزمني اللحظي عبر الأدوار الثلاثة، ثم حذف جميع بيانات الاختبار نهائياً بضغطة زر.',
+        body: 'معالج من 5 خطوات داخل لوحة الإدارة لإنشاء مؤسسة تجريبية حقيقية، محاكاة دورة الصيانة الـ 6 مراحل أو دورة القارورات الـ 4 مراحل، مراقبة السجل الزمني، ثم حذف جميع بيانات الاختبار نهائياً بضغطة زر.',
       },
     ]);
 
     // =========================================================================
-    // CHAPTER 10: DATABASE (20 TABLES / 46 INDEXES) & WEBSOCKET ARCHITECTURE
-    // =========================================================================
-    y = drawChapterHeader(
-      y,
-      '10',
-      'قاعدة البيانات الكاملة (20 جدولاً و46 فهرساً) والمزامنة عبر WebSocket',
-      'مخزن بيانات موثوق يعتمد على SQLite (node:sqlite) بوضع WAL (Write-Ahead Logging) مع تفعيل القيود المرجعية والمعاملات الذرية BEGIN IMMEDIATE.'
-    );
-
-    y = drawSubHeading(y, '10.1 قائمة الجداول الـ 20 الكاملة ووظائفها', C.redDark);
-    y = drawRtlTable(
-      y,
-      [
-        { header: 'الجدول (Table)', width: 142, isMono: true },
-        { header: 'النطاق', width: 80, isBold: true },
-        { header: 'الدور التفصيلي والقيود داخل المنصة', width: 293 },
-      ],
-      [
-        ['users', 'الهوية والحسابات', 'حسابات الأدوار الثلاثة (admin / company / employee)، التجزئة scrypt، خزنة كلمة المرور AES، الحالة والحذف اللين.'],
-        ['sessions', 'الجلسات', 'جلسات الدخول النشطة بتجزئة SHA-256، تنتهي بعد 7 أيام للإدارة و400 يوم للمؤسسات والعمال.'],
-        ['company_remember_tokens', 'تذكر الدخول', 'توكنات «تذكرني» الدوارة الخاصة بالمؤسسات مرتبطة بمعرّف الجهاز المرجعي لمدة 400 يوم.'],
-        ['employee_remember_tokens', 'تذكر الدخول', 'توكنات «تذكرني» الدوارة الخاصة بالعمال الميدانيين لمدة 400 يوم.'],
-        ['device_remember_keys', 'تشفير الأجهزة', 'المفاتيح العمومية (ECDSA JWK) لميزة الدخول الآمن عبر أجهزة المستخدمين بدون كشف المفتاح الخاص.'],
-        ['device_auth_challenges', 'تشفير الأجهزة', 'تحديات Nonce المؤقتة أحادية الاستخدام للتحقق التشفيري من توقيع الجهاز عند الدخول السريع.'],
-        ['companies', 'الشركاء', 'ملفات المؤسسات (public/private)، الولاية، الهاتف، البريد، شريحة القارورات، حالة الاعتماد، الزبون الدائم، والملاحظات السرّية للإدارة.'],
-        ['trucks', 'الأسطول', 'الشاحنات المسجّلة للإدارة (seq_number، truck_number، brand، name، plate_number) والربط بعمليات الصيانة.'],
-        ['orders', 'الصيانة', 'عمليات الصيانة، المراحل الـ 6، العدد التقريبي والحقيقي، قفل التعيين، المبالغ والدفع، التواريخ الدورية، وتعطيل/حذف السلة.'],
-        ['order_status_logs', 'سجل الصيانة', 'الأثر الزمني الكامل لكل انتقال مرحلة، التراجع، تعديل العدد الحقيقي، أو الإلغاء، مع اسم المنفّذ ودوره وتوقيته.'],
-        ['maintenance_reports', 'تقارير الصيانة', 'تقارير الصيانة التقنية، القطع المستبدلة JSON، غير الصالحة للخدمة، اسم ومسار PDF الدائم، وحالة الإرسال والقراءة.'],
-        ['cylinder_catalog', 'كتالوج البيع', 'الكتالوج الديناميكي للأصناف الـ 11 (بودرة، CO2، ماء)، الأسعار بالدينار، وحالة التوفر.'],
-        ['cylinder_orders', 'مبيعات القارورات', 'طلبيات القارورات الجديدة، المراجعة، تعيين عامل التوصيل، تقدم التوصيل (4 مراحل)، الدفع، والسبب عند التعذر/الرفض.'],
-        ['cylinder_order_items', 'تفاصيل الطلبية', 'سطور الأصناف لكل طلبية قارورات مع تجميد سعر الوحدة والكمية وإجمالي السطر لحظة الطلب (ON DELETE CASCADE).'],
-        ['cylinder_order_logs', 'سجل القارورات', 'سجل التدقيق الزمني الكامل لتأكيد/رفض/تحديث توصيل/دفع كل طلبية قارورات جديدة.'],
-        ['company_complaints', 'الشكاوى', 'ملاحظات وشكاوى المؤسسات بعد التسليم، حالة الشكوى (open / resolved)، وبيانات وتوقيت المسؤول عن الحل.'],
-        ['email_dispatches', 'سجل البريد', 'أرشيف كل المراسلات البريدية (تفعيل، تحديث دخول، تقارير صيانة PDF) مع وضع الإرسال والحالة.'],
-        ['payment_reminder_dispatches', 'تذكيرات الدفع', 'سجل خاص لإرسال تذكيرات تأخر الدفع (> 3 أيام) لضمان إرسال رسالة واحدة فقط وتوثيق المبلغ والعملية.'],
-        ['notifications', 'الإشعارات', 'تنبيهات المنصة اللحظية للإدارة (company_request، maintenance_request، periodic_due، system) مع بيانات JSON وصفية.'],
-        ['app_settings', 'إعدادات النظام', 'إعدادات تشغيلية مشفّرة وحرجة (تفعيل بيع القارورات، تجزئة رمز الكشف، تجزئة كود الحذف، وبصمة مزامنة الأدمن).'],
-      ],
-      C.darkBar,
-      7.4
-    );
-
-    y = drawSubHeading(y, '10.2 الفهارس الـ 46 وهندسة WebSocket اللحظية', C.redDark);
-    y = drawBulletList(y, [
-      {
-        lead: '46 فهرساً للسرعة ومنع التضارب الذري',
-        body: 'تضم القاعدة 46 فهرساً محكماً؛ من أبرزها الفهرس الفريد idx_orders_one_active_per_company (يمنع وجود أكثر من طلب صيانة نشط لنفس المؤسسة)، الفهرس idx_cylinder_orders_one_pending_per_company (يمنع طلبية معلقة ثانية)، وفهرس idx_orders_periodic_due الجزئي لتسريع استعلام الصيانات الدورية المستحقة.',
-      },
-      {
-        lead: 'بنية WebSocket (/ws) وقنوات البث الموجّهة',
-        body: 'تحقق من تطابق الأصل (CSWSH Shield)، سقف 1000 اتصال إجمالي و20 لكل IP، مصادقة عبر HttpOnly Cookie أو إطار مصادقة مؤقت لـ iFrame خلال 5 ثوانٍ، نبضات فحص (Ping/Pong) كل 30 ثانية لطرد الجلسات المُلغاة أو المعطّلة فوراً، وبث معزول: broadcastToAdmins، broadcastToCompany، broadcastToAllCompanies، وكذلك broadcastToEmployee.',
-      },
-    ]);
-
-    // =========================================================================
-    // CHAPTER 11: CYBERSECURITY & DATA PROTECTION
+    // CHAPTER 11: DATABASE (26 TABLES / 62 INDEXES) & WEBSOCKET ARCHITECTURE
     // =========================================================================
     y = drawChapterHeader(
       y,
       '11',
-      'المنظومة الأمنية السيبرانية الشاملة والخصوصية',
-      'حماية متعددة الطبقات تغطي التوثيق، التشفير، الشبكة، مسارات API، والملفات.'
+      'قاعدة البيانات الكاملة (26 جدولاً و 62 فهرساً) ومنظومة WebSocket',
+      'مخزن بيانات موثوق يعتمد على SQLite (node:sqlite) بوضع WAL (Write-Ahead Logging) مع تفعيل القيود المرجعية والمعاملات الذرية BEGIN IMMEDIATE.'
+    );
+
+    y = drawSubHeading(y, '11.1 قائمة الجداول الـ 26 الكاملة ووظائفها', C.redDark);
+    y = drawRtlTable(
+      y,
+      [
+        { header: 'الجدول (Table)', width: 148, isMono: true },
+        { header: 'النطاق', width: 78, isBold: true },
+        { header: 'الدور التفصيلي والقيود داخل المنصة', width: 289 },
+      ],
+      [
+        ['users', 'الهوية والحسابات', 'حسابات الأدوار الثلاثة (admin / company / employee)، التجزئة scrypt، خزنة كلمة المرور AES، الحالة والحذف اللين.'],
+        ['sessions', 'الجلسات', 'جلسات الدخول النشطة بتجزئة SHA-256، بمدة متجددة حتى 400 يوم للجلسات الموثوقة (أو 7 أيام تلقائياً).'],
+        ['company_remember_tokens', 'تذكر الدخول', 'توكنات «تذكرني» الدوارة الخاصة بالمؤسسات مرتبطة بمعرّف الجهاز المرجعي لمدة 400 يوم.'],
+        ['employee_remember_tokens', 'تذكر الدخول', 'توكنات «تذكرني» الدوارة الخاصة بالعمال الميدانيين لمدة 400 يوم.'],
+        ['admin_remember_tokens', 'تذكر الدخول', 'توكنات تذكر جهاز الإدارة الموثوق بعد اجتياز التحقق الثنائي 2FA لمدة 400 يوم.'],
+        ['device_remember_keys', 'تشفير الأجهزة', 'المفاتيح العمومية (ECDSA JWK) لميزة الدخول الآمن عبر أجهزة المستخدمين (admin / company / employee).'],
+        ['device_auth_challenges', 'تشفير الأجهزة', 'تحديات Nonce المؤقتة أحادية الاستخدام للتحقق التشفيري من توقيع الجهاز عند الدخول السريع.'],
+        ['admin_2fa_challenges', 'المصادقة الثنائية', 'تحديات التحقق المرحلي لرمز TOTP أو رمز الاسترداد عند تسجيل دخول الإدارة مع عداد المحاولات.'],
+        ['companies', 'الشركاء', 'ملفات المؤسسات (public/private)، الولاية، الهاتف، البريد، شريحة القارورات، الاعتماد، الزبون الدائم، والملاحظات السرّية.'],
+        ['trucks', 'الأسطول', 'الشاحنات المسجّلة للإدارة (seq_number، truck_number، brand، name، plate_number) والربط بعمليات الصيانة.'],
+        ['orders', 'الصيانة', 'عمليات الصيانة، المراحل الـ 6، العدد التقريبي والحقيقي، قفل التعيين، المبالغ والدفع، التواريخ الدورية، وتعطيل/حذف السلة.'],
+        ['order_status_logs', 'سجل الصيانة', 'الأثر الزمني الكامل لكل انتقال مرحلة، التراجع، تعديل العدد الحقيقي، أو الإلغاء، مع اسم المنفّذ ودوره وتوقيته.'],
+        ['maintenance_reports', 'تقارير الصيانة', 'تقارير الصيانة التقنية، القطع المستبدلة JSON، غير الصالحة للخدمة، اسم ومسار PDF، وحالة الإرسال والقراءة.'],
+        ['cylinder_catalog', 'كتالوج البيع', 'الكتالوج الديناميكي للأصناف الـ 11 (بودرة، CO2، ماء)، الأسعار بالدينار، وحالة التوفر.'],
+        ['cylinder_orders', 'مبيعات القارورات', 'طلبيات القارورات الجديدة، المراجعة، تعيين عامل التوصيل، تقدم التوصيل (4 مراحل)، الدفع، وملاحظة التوصيل.'],
+        ['cylinder_order_items', 'تفاصيل الطلبية', 'سطور الأصناف لكل طلبية قارورات مع تجميد سعر الوحدة والكمية وإجمالي السطر لحظة الطلب (ON DELETE CASCADE).'],
+        ['cylinder_order_logs', 'سجل القارورات', 'سجل التدقيق الزمني الكامل لتأكيد/رفض/تحديث توصيل/دفع كل طلبية قارورات جديدة.'],
+        ['invoices', 'الفواتير الرسمية', 'فواتير العمليات الرسمية (صيانة أو مبيعات قارورات)، الترقيم، HT/TTC، TVA، التوقيت، مسار PDF، وحالة الإرسال والقراءة.'],
+        ['invoice_items', 'بنود الفواتير', 'سطور كل فاتورة رسمية مرتبطة بالنوع والكمية وسعر الوحدة والمجموع بالسنتيم (ON DELETE CASCADE).'],
+        ['invoice_extinguisher_types', 'كتالوج الفواتير', 'أنواع المطفآت الـ 13 الافتراضية القابلة للتعديل والترتيب التلقائي لاستخدامها في الفواتير والأوراق المالية.'],
+        ['financial_papers', 'الأوراق المالية', 'الفواتير المستقلة والفواتير الأولية (Proforma) في الفئات الـ 3، مع التواريخ الاختيارية ومؤشر التعديل is_edited.'],
+        ['company_complaints', 'الشكاوى', 'ملاحظات وشكاوى المؤسسات بعد التسليم، حالة الشكوى (open / resolved)، وبيانات وتوقيت المسؤول عن الحل.'],
+        ['email_dispatches', 'سجل البريد', 'أرشيف كل المراسلات البريدية المصنّفة (تفعيل، تحديث دخول، تقارير صيانة، فواتير رسمية) وحالة التسليم.'],
+        ['payment_reminder_dispatches', 'تذكيرات الدفع', 'سجل خاص لإرسال تذكيرات تأخر الدفع (> 3 أيام) لضمان إرسال رسالة واحدة فقط وتوثيق المبلغ والعملية.'],
+        ['notifications', 'الإشعارات', 'تنبيهات المنصة اللحظية للإدارة (company_request، maintenance_request، periodic_due، system) مع بيانات JSON.'],
+        ['app_settings', 'إعدادات النظام', 'إعدادات مشفّرة وحرجة (تفعيل القارورات، رموز الكشف والحذف، إعدادات وأسرار 2FA TOTP المشفّرة، وصورة الختم Base64).'],
+      ],
+      C.darkBar,
+      7.0
+    );
+
+    y = drawSubHeading(y, '11.2 الفهارس الـ 62 وهندسة WebSocket اللحظية', C.redDark);
+    y = drawBulletList(y, [
+      {
+        lead: '62 فهرساً للسرعة ومنع التضارب الذري',
+        body: 'تضم القاعدة 62 فهرساً محكماً؛ أبرزها الفهارس الفريدة: idx_orders_one_active_per_company، و idx_cylinder_orders_one_pending_per_company، و idx_companies_unique_active_email، و idx_financial_papers_invoice_number_unique، إضافة لفهارس الفواتير والأوراق المالية والاستحقاق الدوري.',
+      },
+      {
+        lead: 'بنية WebSocket (/ws) وقنوات البث الموجّهة',
+        body: 'حماية CSWSH عبر تطابق الأصل، سقف 1000 اتصال إجمالي و 20 لكل IP، مصادقة عبر HttpOnly Cookie أو إطار مصادقة مؤقت لـ iFrame خلال 5 ثوانٍ، فحص Ping/Pong كل 30 ثانية لطرد الجلسات المنتهية فوراً، وبث معزول: broadcastToAdmins، broadcastToCompany، broadcastToAllCompanies، و broadcastToEmployee.',
+      },
+    ]);
+
+    // =========================================================================
+    // CHAPTER 12: CYBERSECURITY, ENCRYPTION & ADMIN 2FA (TOTP)
+    // =========================================================================
+    y = drawChapterHeader(
+      y,
+      '12',
+      'المنظومة الأمنية السيبرانية، التشفير، والمصادقة الثنائية 2FA',
+      'حماية متعددة الطبقات تغطي التوثيق، التشفير، المصادقة الثنائية، الشبكة، مسارات API، والملفات.',
+      120
     );
 
     y = drawCardGrid2Col(y, [
@@ -1027,60 +1111,75 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       },
       {
         title: 'خزنة التشفير AES-256-GCM ومفاتيح WebCrypto',
-        body: 'تُحفظ كلمات المرور القابلة للكشف الإداري مشفّرة بـ AES-256-GCM (IV + AuthTag) عبر CREDENTIAL_VAULT_SECRET أو مفتاح محلي (0600)، وتعمل مفاتيح الأجهزة بـ ECDSA P-256 غير قابلة للاستخراج.',
+        body: 'تُحفظ كلمات المرور القابلة للكشف وسر 2FA مشفّرة بـ AES-256-GCM عبر CREDENTIAL_VAULT_SECRET (أو مفتاح محلي 0600)، وتعمل مفاتيح الأجهزة بـ ECDSA P-256 غير قابلة للاستخراج.',
         accent: C.darkBar,
       },
       {
-        title: 'التحكم في الوصول وحماية CSRF وهجمات XSS',
-        body: 'تحقق خادمي من الجلسة والدور والملكية في كل مسار، وساطة CSRF لحماية كل طلبات التعديل، ترويسات Content-Security-Policy وترويسة X-Content-Type-Options: nosniff، وترميم المخرجات HTML.',
-        accent: C.blue,
-      },
-      {
-        title: 'معدل الطلبات (Rate Limiting) وحماية الملفات',
-        body: 'تقييد محاولات الدخول (60 لكل IP) وقفل الحساب بعد 25 محاولة فاشلة خلال 15 دقيقة، وتقييد العمليات الحساسة والتقارير، مع منع Path Traversal والتحقق الصارم من أسماء ملفات النسخ الاحتياطي وتقارير PDF.',
+        title: 'المصادقة الثنائية للإدارة (TOTP RFC 6238)',
+        body: 'توليد رمز QR وعبارة Base32 (6 أرقام / 30 ثانية)، منع إعادة استخدام الرمز (admin_totp_last_step)، 8 رموز استرداد مشفّرة، دعم ADMIN_TOTP_SECRET في البيئة، وإلغاء الجلسات الأخرى بنقرة.',
         accent: C.emerald,
       },
-    ]);
-
-    y = drawBulletList(y, [
       {
-        lead: 'فصل صلاحيات الكشف والحذف النهائي',
-        body: 'يتطلب كشف كلمات المرور المولّدة إدخال «رمز الكشف» (reveal_secret_hash)، كما يتطلب الحذف الدائم من سلة المحذوفات إدخال «كود الحذف» (delete_confirm_code_hash)، مع إمكانية تدوير وتغيير كل كود منهما مباشرة من تبويب «السجلات والنسخ».',
+        title: 'حماية CSRF و XSS ومعدل الطلبات والملفات',
+        body: 'تحقق خادمي من الجلسة والدور في كل مسار، وساطة CSRF، ترويسات CSP و nosniff، Rate Limiting، قفل الحساب بعد المحاولات الفاشلة، ومنع Path Traversal لكل ملفات PDF والنسخ الاحتياطي.',
+        accent: C.blue,
       },
     ]);
 
+    y = drawBulletList(
+      y,
+      [
+        {
+          lead: 'فصل صلاحيات الكشف والحذف النهائي',
+          body: 'يتطلب كشف كلمات المرور المولّدة إدخال «رمز الكشف» (reveal_secret_hash أو CREDENTIAL_REVEAL_SECRET)، كما يتطلب الحذف الدائم من سلة المحذوفات إدخال «كود الحذف» (delete_confirm_code_hash أو DELETE_CONFIRM_CODE)، مع إمكانية تدوير كل منهما من تبويب «السجلات والنسخ».',
+        },
+      ],
+      8.5,
+      C.red,
+      2.5,
+      2.0
+    );
+
     // =========================================================================
-    // CHAPTER 12: MONITORING, BACKUPS, PROJECT EXPORT & OPERATIONS
+    // CHAPTER 13: MONITORING, BACKUPS, DOCKER & CLOUD RUN READINESS
     // =========================================================================
     y = drawChapterHeader(
       y,
-      '12',
-      'المراقبة الصحية، النسخ الاحتياطي، التصدير التام للمشروع، والتشغيل',
-      'تشغيل مستمر بدون توقف مع أدوات صيانة ومراقبة ذاتية واستعادة كاملة للبيانات والكود المصدري.'
+      '13',
+      'المراقبة الصحية، النسخ الاحتياطي، والتصدير الكامل',
+      'أدوات مراقبة وصيانة ذاتية مدمجة مع نسخة احتياطية وتصدير كامل للمشروع، دون أي إعدادات نشر سحابي غير مكتملة.',
+      100
     );
 
-    y = drawBulletList(y, [
-      {
-        lead: 'المراقبة الصحية اللحظية (/api/health و/api/admin/monitoring)',
-        body: 'تتبع دائم لصحة SQLite، استهلاك الذاكرة ومدة التشغيل، عدد اتصالات WebSocket النشطة، إحصاء الاستعلامات البطيئة (>= 50ms)، أخطاء الخلفية والخادم، ومحاولات الدخول الفاشلة؛ مع طبقة كاش ذكية (adminCache) تسرّع لوحة الإدارة وتُفرَّغ فور أي تغيير.',
-      },
-      {
-        lead: 'النسخ الاحتياطي الآمن كل 12 ساعة (VACUUM INTO)',
-        body: 'ينشئ الخادم نسخة احتياطية ذرية كاملة دون قفل المستخدمين داخل مجلد data/backups باسم backup-YYYY...db كل 12 ساعة (أو يدوياً في أي لحظة)، مع الاحتفاظ التلقائي بآخر 20 نسخة وحذف الأقدم وتنزيل آمن لها.',
-      },
-      {
-        lead: 'المهام الدورية في الخلفية (Background Intervals)',
-        body: 'فحص استحقاق الصيانات الدورية (6 أشهر / 4 أيام) وتنبيهات تأخر دفع المؤسسات الخاصة (> 3 أيام) كل 60 ثانية؛ تنظيف الجلسات وتوكنات التذكر وتحديات الأجهزة المنتهية كل 30 دقيقة؛ وأخذ نسخة احتياطية كل 12 ساعة.',
-      },
-      {
-        lead: 'تصدير أرشيف المشروع الكامل (tar.gz)',
-        body: 'تصدير فوري لنسخة مطابقة للمشروع والخادم وقاعدة البيانات وتقارير PDF والملف النهائي بعد تنفيذ PRAGMA wal_checkpoint(TRUNCATE) لضمان تضمين أحدث المعاملات، مع استبعاد صارم لملفات الأسرار (.env*، .vault.key، node_modules، dist) لمنع تسريب أي مفاتيح خاصة.',
-      },
-      {
-        lead: 'التقرير النهائي المحدّث ديناميكياً (هذا المستند)',
-        body: 'يُنشأ هذا التقرير ديناميكياً عبر محرك PDFKit بالخطوط العربية الرسمية IBMPlexSansArabic وخطوط JetBrainsMono عند طلبه من مسار /api/admin/platform-report-pdf، مع تحديث النسخة المحفوظة في docs/SERVICE_EXTINCTEURS_EST_Final_Platform_Report.pdf تلقائياً في كل تنزيل.',
-      },
-    ]);
+    y = drawBulletList(
+      y,
+      [
+        {
+          lead: 'المراقبة الصحية الحية (/api/health و /api/admin/monitoring)',
+          body: 'مسار /api/health للتحقق من سلامة SQLite و buildId ومدة التشغيل، ومسار /api/admin/monitoring لتتبع الذاكرة واتصالات WebSocket والاستعلامات البطيئة (>= 50ms) والأخطاء، مع adminCache.',
+        },
+        {
+          lead: 'النسخ الاحتياطي الآمن كل 12 ساعة (VACUUM INTO) والتصدير الكامل',
+          body: 'نسخة احتياطية ذرية كاملة دون قفل المستخدمين داخل data/backups كل 12 ساعة (أو يدوياً) مع الاحتفاظ بآخر 20 نسخة. كما يتيح التصدير tar.gz تحميل نسخة مطابقة للمشروع والقاعدة بعد PRAGMA wal_checkpoint(TRUNCATE) مع استبعاد الأسرار (.env* و .vault.key و node_modules).',
+        },
+        {
+          lead: 'وضع الإغلاق المؤقت للطوارئ والنطاق الرسمي (PLATFORM_OFFLINE & PUBLIC_APP_ORIGIN)',
+          body: 'ضبط PLATFORM_OFFLINE="true" في الإنتاج يغلق جميع المسارات بصفحة صيانة ورد 503 ويُفكّك أي Service Worker مخزّن؛ بينما يضبط PUBLIC_APP_ORIGIN الدومين الرسمي لروابط OpenGraph والمشاركة.',
+        },
+        {
+          lead: 'حماية المستودع وإغلاق الخادم بأمان',
+          body: 'ملف .gitignore يعزل قواعد البيانات والنسخ الاحتياطية والختم والأسرار عن مستودع GitHub، مع معالجة إغلاق SIGTERM/SIGINT لتفريغ SQLite WAL وإغلاق اتصالات WebSocket بسلاسة دون فقدان بيانات.',
+        },
+        {
+          lead: 'التقرير النهائي المحدّث ديناميكياً (هذا المستند)',
+          body: 'يُنشأ هذا التقرير ديناميكياً عبر محرك PDFKit بالخطوط العربية الرسمية IBMPlexSansArabic وخطوط JetBrainsMono من مسار /api/admin/platform-report-pdf، مع تحديث النسخة المحفوظة في docs/SERVICE_EXTINCTEURS_EST_Final_Platform_Report.pdf تلقائياً عند كل تنزيل.',
+        },
+      ],
+      8.45,
+      C.red,
+      2.2,
+      1.9
+    );
 
     // Global Footer across all pages
     const range = doc.bufferedPageRange();
@@ -1113,7 +1212,7 @@ export async function generateFinalPlatformReportPdf(): Promise<Buffer> {
       doc.font(FONTS.arRegular).fontSize(7.4).fillColor(C.muted);
       drawRtlSingleLine(
         doc,
-        'المقر الرئيسي: قسنطينة (7 ولايات) · الدليل الشامل لمنصة SERVICE EXTINCTEURS EST',
+        'المقر الرئيسي: الخروب، قسنطينة (7 ولايات) · الدليل الشامل لمنصة ETS DJALOUDI FARES — SERVICE EXTINCTEURS EST',
         RIGHT_X,
         FOOTER_Y - 1
       );

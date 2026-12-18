@@ -1153,6 +1153,34 @@ export function initDatabase() {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_financial_papers_invoice_number_unique
       ON financial_papers(invoice_number)
       WHERE document_kind = 'invoice' AND invoice_number IS NOT NULL AND invoice_number != '';
+
+    CREATE TABLE IF NOT EXISTS debts_receivables (
+      id TEXT PRIMARY KEY,
+      entry_type TEXT NOT NULL CHECK(entry_type IN ('debt', 'receivable')),
+      party_name TEXT NOT NULL,
+      entry_date TEXT NOT NULL,
+      items_json TEXT NOT NULL DEFAULT '[]',
+      items_count INTEGER NOT NULL DEFAULT 0,
+      total_quantity INTEGER NOT NULL DEFAULT 0,
+      known_total_centimes INTEGER NOT NULL DEFAULT 0,
+      unpriced_items_count INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'settled')),
+      is_edited INTEGER NOT NULL DEFAULT 0,
+      created_by_user_id TEXT NULL REFERENCES users(id) ON DELETE SET NULL,
+      created_by_name TEXT NULL,
+      settled_at TEXT NULL,
+      settled_by_user_id TEXT NULL REFERENCES users(id) ON DELETE SET NULL,
+      settled_by_name TEXT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_debts_receivables_type_status_date
+      ON debts_receivables(entry_type, status, entry_date DESC, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_debts_receivables_status_created
+      ON debts_receivables(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_debts_receivables_date
+      ON debts_receivables(entry_date DESC, created_at DESC);
   `);
 
   // Safe migration: upgrade existing invoices table to support nullable order_id + cylinder_order_id

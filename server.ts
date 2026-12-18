@@ -7,10 +7,13 @@ import http from 'http';
 import path from 'path';
 import zlib from 'zlib';
 import {
+  authenticateToken,
   cleanupExpiredSessions,
   createRateLimiter,
   csrfProtectionMiddleware,
+  extractTokenFromRequest,
   isRequestHttps,
+  type UserRole,
 } from './server/auth.ts';
 import { closeDatabase, createDatabaseBackup, initDatabase, pingDatabase } from './server/db.ts';
 import {
@@ -112,6 +115,16 @@ const OFFLINE_HTML = `<!doctype html>
     </script>
   </body>
 </html>`;
+
+const AI_SCRAPER_OR_CLONER_UA_RE =
+  /(?:GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-Web|anthropic-ai|Google-Extended|CCBot|PerplexityBot|Bytespider|Applebot-Extended|Amazonbot|Meta-ExternalAgent|cohere-ai|Diffbot|YouBot|HTTrack|WebCopier|SiteSucker|Scrapy|Wget\/|nikto|sqlmap|nuclei|gobuster|dirbuster)/i;
+
+const PUBLIC_SOCIAL_PREVIEW_PATHS = new Set([
+  '/og-card-v2.jpg',
+  '/og-image.png',
+  '/logo.png',
+  '/logo-mark.png',
+]);
 
 // Never gzip text/html in Node so reverse proxies (e.g. AI Studio nginx sub_filter) can inject iframe bootstrap scripts cleanly.
 const COMPRESSIBLE_CT_RE =
@@ -379,13 +392,15 @@ async function bootstrap() {
 
   const app = express();
   app.disable('x-powered-by');
-  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 1);
-  app.set('trust proxy', Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1);
+  app.set('trust proxy', 1);
 
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    if (!PUBLIC_SOCIAL_PREVIEW_PATHS.has(req.path)) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet, noimageindex');
+    }
     if (isProduction) {
       res.setHeader(
         'Content-Security-Policy',
@@ -394,6 +409,43 @@ async function bootstrap() {
       if (isRequestHttps(req)) {
         res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
       }
+    }
+    next();
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    const distRobots = path.resolve(process.cwd(), 'dist', 'robots.txt');
+    const publicRobots = path.resolve(process.cwd(), 'public', 'robots.txt');
+    const filePath = isProduction && fs.existsSync(distRobots) ? distRobots : publicRobots;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (fs.existsSync(filePath)) {
+      res.sendFile(filePath);
+      return;
+    }
+    res.send('User-agent: *\nDisallow: /\n');
+  });
+
+  app.use((req, res, next) => {
+    if (req.path === '/robots.txt') {
+      next();
+      return;
+    }
+    const ua = String(req.headers['user-agent'] || '');
+    if (ua && AI_SCRAPER_OR_CLONER_UA_RE.test(ua)) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(403).end();
+      return;
+    }
+    if (/\.map$/i.test(req.path) || (/\/\.[^/]+/.test(req.path) && !req.path.startsWith('/.well-known/'))) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).end();
+      return;
+    }
+    if (isProduction && (req.path.startsWith('/src/') || /\.(?:ts|tsx)$/i.test(req.path))) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).end();
+      return;
     }
     next();
   });
@@ -425,16 +477,6 @@ async function bootstrap() {
     maxAttempts: 300,
     messageAr: 'تم إرسال عدد كبير جداً من الطلبات في وقت قصير. يرجى الانتظار لحظة.',
     messageFr: 'Trop de requêtes envoyées en peu de temps. Veuillez patienter un instant.',
-  });
-
-  app.get('/healthz', (_req, res) => {
-    const dbOk = pingDatabase();
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-    res.setHeader('Pragma', 'no-cache');
-    res.status(dbOk ? 200 : 503).json({
-      ok: dbOk,
-      status: dbOk ? 'ok' : 'unavailable',
-    });
   });
 
   app.use('/api', globalApiRateLimiter);
@@ -819,15 +861,82 @@ async function bootstrap() {
     }
   };
 
+  const portalAclPath = path.join(distPath, '.portal-acl.json');
+  let cachedPortalAcl: { mtimeMs: number; map: Map<string, Set<UserRole>> } | null = null;
+  const getPortalChunkAcl = (): Map<string, Set<UserRole>> => {
+    try {
+      const st = fs.statSync(portalAclPath);
+      if (cachedPortalAcl && cachedPortalAcl.mtimeMs === st.mtimeMs) {
+        return cachedPortalAcl.map;
+      }
+      const parsed = JSON.parse(fs.readFileSync(portalAclPath, 'utf8')) as Record<string, unknown>;
+      const nextMap = new Map<string, Set<UserRole>>();
+      if (parsed && typeof parsed === 'object') {
+        for (const [fileBase, rawRoles] of Object.entries(parsed)) {
+          if (!Array.isArray(rawRoles)) continue;
+          const validRoles = new Set<UserRole>();
+          for (const r of rawRoles) {
+            if (r === 'admin' || r === 'company' || r === 'employee') {
+              validRoles.add(r);
+            }
+          }
+          if (validRoles.size > 0) {
+            nextMap.set(fileBase, validRoles);
+          }
+        }
+      }
+      cachedPortalAcl = { mtimeMs: st.mtimeMs, map: nextMap };
+      return nextMap;
+    } catch {
+      return new Map();
+    }
+  };
+
+  const evaluatePortalAssetAccess = (
+    req: Request
+  ): { allowed: boolean; isProtected: boolean } => {
+    if (!isProduction || !req.path.startsWith('/assets/')) {
+      return { allowed: true, isProtected: false };
+    }
+    const rel = req.path.slice('/assets/'.length);
+    if (!rel || rel.includes('..') || rel.includes('/') || rel.includes('\\')) {
+      return { allowed: false, isProtected: false };
+    }
+    const acl = getPortalChunkAcl();
+    const requiredRoles = acl.get(rel);
+    if (!requiredRoles) {
+      return { allowed: true, isProtected: false };
+    }
+    const authUser = authenticateToken(extractTokenFromRequest(req));
+    if (authUser && requiredRoles.has(authUser.role)) {
+      return { allowed: true, isProtected: true };
+    }
+    const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+    if (/^ais-(?:dev|pre)-/i.test(reqHost) && secFetchSite === 'cross-site') {
+      return { allowed: true, isProtected: true };
+    }
+    return { allowed: false, isProtected: true };
+  };
+
   const sendCachedAssetPayload = (
     req: Request,
     res: Response,
-    entry: { raw: Buffer; gz: Buffer; ct: string }
+    entry: { raw: Buffer; gz: Buffer; ct: string },
+    isPrivateProtected = false
   ) => {
     const wantsGzip = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
     res.setHeader('Content-Type', entry.ct);
-    res.setHeader('Cache-Control', 'public, max-age=31536000, no-transform, immutable');
-    res.setHeader('Vary', 'Accept-Encoding');
+    if (isPrivateProtected) {
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Vary', 'Cookie, Accept-Encoding');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, no-transform, immutable');
+      res.setHeader('Vary', 'Accept-Encoding');
+    }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const payload = wantsGzip && entry.gz.length < entry.raw.length ? entry.gz : entry.raw;
     if (payload === entry.gz) {
@@ -841,7 +950,12 @@ async function bootstrap() {
     }
   };
 
-  const tryServeCachedAsset = (req: Request, res: Response, allowRetired = true): boolean => {
+  const tryServeCachedAsset = (
+    req: Request,
+    res: Response,
+    allowRetired = true,
+    isPrivateProtected = false
+  ): boolean => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
     if (!req.path.startsWith('/assets/')) return false;
     const rel = req.path.slice('/assets/'.length);
@@ -860,16 +974,16 @@ async function bootstrap() {
           if (assetGzipCache.size > 64) assetGzipCache.clear();
           assetGzipCache.set(filePath, entry);
         }
-        sendCachedAssetPayload(req, res, entry);
+        sendCachedAssetPayload(req, res, entry, isPrivateProtected);
         return true;
       }
     } catch {
       // Fall through to brief retired-asset grace check
     }
-    if (allowRetired) {
+    if (allowRetired && !isPrivateProtected) {
       const retired = retiredAssetsCache.get(rel);
       if (retired && retired.expiresAt > Date.now()) {
-        sendCachedAssetPayload(req, res, retired);
+        sendCachedAssetPayload(req, res, retired, false);
         return true;
       }
       const diskBackupPath = path.join(retiredAssetsDiskDir, rel);
@@ -880,7 +994,7 @@ async function bootstrap() {
           const gz = zlib.gzipSync(raw, { level: 5 });
           const restored = { raw, gz, ct, expiresAt: st.mtimeMs + RETIRED_ASSET_TTL_MS };
           retiredAssetsCache.set(rel, restored);
-          sendCachedAssetPayload(req, res, restored);
+          sendCachedAssetPayload(req, res, restored, false);
           return true;
         }
       } catch {
@@ -1274,13 +1388,20 @@ export class ErrorOverlay extends HTMLElement {}
         res.send(SELF_DESTRUCT_SW_JS);
         return;
       }
-      if (tryServeCachedAsset(req, res, true)) return;
+      const portalAccess = evaluatePortalAssetAccess(req);
+      if (!portalAccess.allowed) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(404).end();
+        return;
+      }
+      if (tryServeCachedAsset(req, res, true, portalAccess.isProtected)) return;
       next();
     });
 
     app.use(
       express.static(distPath, {
         index: false,
+        dotfiles: 'deny',
         setHeaders: setStaticFileHeaders,
       })
     );
@@ -1355,7 +1476,7 @@ export class ErrorOverlay extends HTMLElement {}
     console.log(`SERVICE EXTINCTEURS EST server listening on http://0.0.0.0:${PORT}`);
   });
 
-  // Flush SQLite WAL cleanly on cloud container restarts / Cloud Run SIGTERM so zero sessions or data are lost
+  // Flush SQLite WAL cleanly on server shutdown so zero sessions or data are lost
   let shuttingDown = false;
   const gracefulShutdown = (signal: string) => {
     if (shuttingDown) return;

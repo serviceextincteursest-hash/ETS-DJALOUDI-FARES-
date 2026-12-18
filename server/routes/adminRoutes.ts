@@ -77,6 +77,7 @@ import {
 } from '../totp.ts';
 import { findWilaya, isConstantineWilaya } from '../wilayas.ts';
 import { adminCylinderRoutes } from './cylinderRoutes.ts';
+import { adminDebtReceivableRoutes } from './debtReceivableRoutes.ts';
 import { adminFinancialPaperRoutes } from './financialPaperRoutes.ts';
 import { adminInvoiceRoutes, serializeInvoiceRow } from './invoiceRoutes.ts';
 import {
@@ -128,6 +129,7 @@ adminRoutes.use('/cylinders', adminCylinderRoutes);
 adminRoutes.use('/maintenance-reports', adminMaintenanceReportRoutes);
 adminRoutes.use('/invoices', adminInvoiceRoutes);
 adminRoutes.use('/financial-papers', adminFinancialPaperRoutes);
+adminRoutes.use('/debts-receivables', adminDebtReceivableRoutes);
 
 const revealRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
